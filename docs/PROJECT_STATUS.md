@@ -774,3 +774,57 @@ sanitizers clean on all changed binaries, frozen contracts untouched
 (canonical formats, sequencer semantics and the connector surface are
 byte-identical to the v1.1 baseline; the only source additions are two
 test files, their CMake registration, and documentation).
+
+### 13.7 CR-5 technical validation + GitHub release preparation (30 Nov 2026, second session)
+
+**CR-5a validated and rewritten (rev 2, still PROPOSED — nothing
+implemented).** The first draft's comparison domain — the
+intersection of the two books' OCCUPIED level sets — was found
+**mathematically inadequate: it can conceal missing levels** (a
+price qty>0 in S_a but absent from A drops out of the intersection
+and is never compared; the draft's in-window rule was an ad-hoc
+patch). Revision 2 replaces the definition itself with a
+knowledge-state formalism: three-valued per-price knowledge
+(determined incl. 0 / unknown), the top-N window totality lemma
+(unlisted-inside-window means 0, not unknown), determined domains
+D_A = I(S_root) ∪ T_A and D_B = I(S_a) ∪ T_B, certain domain
+D = D_A ∩ D_B with exact integer equality, anomaly classes
+(`deeper_than_anchor`, `drift_band`) with a machine classification
+assertion, the no-concealment theorem, boundary-movement analysis
+(fixed anchor-price intervals invalid; lost-update sub-case
+provably in-domain → FAIL), proof obligations P1–P5 and ten
+executable negative controls NC-1…NC-10. Full text:
+docs/CR-5_DOMAIN_BOUNDED_ANCHOR.md.
+
+**CR-5b live-verified:** the depth endpoint honors limit=5000
+(5000/5000 levels, ~310 KB, observed weight 250/call vs 50 at 1000,
+window span 7.49% vs 1.60%). anchor_limit=5000 remains unwired
+through the frozen SnapshotSource. Verdict: **reduces, never
+solves** the structural uncertainty — the ETH diff chain touched
+prices (1150.10–2357.14) beyond even the current 5000 window; the
+precise effect is that diff-touched prices inside the 5000 window
+upgrade from anomaly to exactly-verified.
+
+**Frozen-contract audit:** CR-5a amends only the anchor-protocol
+compare step/verdict taxonomy, the acceptance-criteria wording, the
+non-canonical anchor_report.json and the validator; M1/M2/M3
+semantics, the canonical formats, deterministic replay and the
+existing negative controls are untouched. CR-5b is the single
+frozen-interface amendment, presented separately.
+
+**Repository prepared (LOCAL only — no remote, nothing pushed):** git
+initialized on main; secret/privacy scan clean (no credentials, no
+emails, no user paths in any tracked file); .gitignore with the
+evidence-size policy (current ~3 MB evidence committed in full; future
+24 h captures external, manifests/hashes only); README professionally
+rewritten (was stale — presented G4 as 'next'); six thematic commits
+(100 files, tree clean).
+
+**Clean-checkout reproducibility verified:** fresh clone to /tmp →
+py_compile OK, cmake Release build with 0 warnings, ctest **22/22 in
+15.80 s**, fully offline, no absolute paths in tracked files.
+
+**Release verdict: READY WITH LIMITATIONS** (docs/RELEASE_READINESS.md).
+Blocking owner decisions: (1) license (MIT / Apache-2.0 / GPL-3.0 /
+none, with recommendation), (2) CR-5a/b disposition (prerequisite for
+the 24 h symbol-day acceptance, which remains unclaimed).
