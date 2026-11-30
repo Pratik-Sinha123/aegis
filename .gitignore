@@ -1,0 +1,44 @@
+# Build directories and artifacts
+build/
+build-san/
+build-*/
+cmake-build-*/
+out/
+
+# CMake in-source contamination (root-anchored)
+/CMakeCache.txt
+/CMakeFiles/
+/cmake_install.cmake
+/Makefile
+/CTestTestfile.cmake
+/compile_commands.json
+
+# Compiled objects and libraries
+*.o
+*.a
+*.so
+*.dylib
+
+# Python
+__pycache__/
+*.pyc
+*.pyo
+.pytest_cache/
+
+# Editors / OS
+.vscode/
+.idea/
+*.swp
+*~
+.DS_Store
+
+# Evidence policy: the committed smoke-run evidence under evidence/ is
+# small (~3 MB total) and IS the basis of the live verification claims,
+# so it is committed in full. Future 24 h symbol-day captures are
+# estimated at 3-6 GB per symbol-day (G4 risk R8) and must NOT be
+# committed; keep them external and commit only manifests, hashes and
+# reports. When those runs exist, uncomment:
+# evidence/g4-symbolday-*/raw.ws
+# evidence/g4-symbolday-*/raw.jsonl
+# evidence/g4-symbolday-*/log.txt
+# evidence/g4-symbolday-*/trace.txt
