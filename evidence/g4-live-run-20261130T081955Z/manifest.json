@@ -1,0 +1,19 @@
+{
+  "symbol": "BTCUSDT",
+  "symbol_price_scale": 8, "symbol_qty_scale": 8,
+  "sequencer_state": "Syncing",
+  "snapshots_applied": 2,
+  "diffs_applied": 190,
+  "stale_dropped": 5,
+  "resyncs": 1,
+  "malformed": 0,
+  "resync_exhausted": 0,
+  "frames_rejected": 0,
+  "ws_connections": 1,
+  "ws_disconnects": 1,
+  "ws_text_frames": 195,
+  "ws_watchdogs": 0,
+  "rest_snapshots_captured": 2,
+  "rest_attempts": 2,
+  "artifacts_ok": true
+}

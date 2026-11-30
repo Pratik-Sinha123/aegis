@@ -1,0 +1,824 @@
+{
+  "log": "evidence/g4-live-run-20261130T100423Z/run-20261130T100423Z/feed.log",
+  "symbol": "ETHUSDT",
+  "anomalies": [],
+  "u_head": 84243373002,
+  "L2": 84243373376,
+  "applied_diffs": 583,
+  "d_records": 589,
+  "raw_lines": 597,
+  "u_b": 84243373376,
+  "bridge_len": 6,
+  "bridge_duplicates_skipped": 0,
+  "checksum_A": {
+    "bids": 3839312806585363456,
+    "asks": 9475808864926111744
+  },
+  "checksum_B": {
+    "bids": 17894932041294558208,
+    "asks": 15498493671516747776
+  },
+  "levels_A": {
+    "bids": 1046,
+    "asks": 1029
+  },
+  "levels_B": {
+    "bids": 1000,
+    "asks": 1000
+  },
+  "verdict": "FAIL",
+  "reason": "LEVEL_MISMATCH",
+  "discrepancies": [
+    {
+      "side": "bid",
+      "price": 115010000000,
+      "qty_A": 17380000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 115067000000,
+      "qty_A": 600000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 132008000000,
+      "qty_A": 4000000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 135700000000,
+      "qty_A": 1662430000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 140258000000,
+      "qty_A": 3950000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 140259000000,
+      "qty_A": 460000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 140286000000,
+      "qty_A": 6320000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 140444000000,
+      "qty_A": 10270000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 140568000000,
+      "qty_A": 790000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 148519000000,
+      "qty_A": 600000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 148529000000,
+      "qty_A": 1430000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 148540000000,
+      "qty_A": 360000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 148554000000,
+      "qty_A": 930000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 148555000000,
+      "qty_A": 4710000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 152000000000,
+      "qty_A": 55840000000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 153600000000,
+      "qty_A": 2348090000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 155000000000,
+      "qty_A": 525745460000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 155200000000,
+      "qty_A": 7877170000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 156800000000,
+      "qty_A": 4201110000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 158400000000,
+      "qty_A": 182670000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 159200000000,
+      "qty_A": 6680770000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 159900000000,
+      "qty_A": 3739730000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 160000000000,
+      "qty_A": 362382400000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 160800000000,
+      "qty_A": 3670720000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 160806000000,
+      "qty_A": 620000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 160830000000,
+      "qty_A": 3610000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161000000000,
+      "qty_A": 33841220000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161600000000,
+      "qty_A": 2638020000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161630000000,
+      "qty_A": 10890000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161655000000,
+      "qty_A": 4600000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161660000000,
+      "qty_A": 420000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161664000000,
+      "qty_A": 820000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161666000000,
+      "qty_A": 79430000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161673000000,
+      "qty_A": 3080000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161674000000,
+      "qty_A": 320000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161678000000,
+      "qty_A": 700000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161679000000,
+      "qty_A": 5270000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161681000000,
+      "qty_A": 1505600000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161682000000,
+      "qty_A": 11070000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161684000000,
+      "qty_A": 330000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161694000000,
+      "qty_A": 1480000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161700000000,
+      "qty_A": 1498900000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161703000000,
+      "qty_A": 340000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161706000000,
+      "qty_A": 12360000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161708000000,
+      "qty_A": 41170000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161712000000,
+      "qty_A": 560000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161714000000,
+      "qty_A": 3130000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161718000000,
+      "qty_A": 3980000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161720000000,
+      "qty_A": 773820000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161731000000,
+      "qty_A": 1200000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161763000000,
+      "qty_A": 6370000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161765000000,
+      "qty_A": 2090000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161769000000,
+      "qty_A": 850000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161779000000,
+      "qty_A": 4620000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 161949000000,
+      "qty_A": 15000000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162000000000,
+      "qty_A": 9788840000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162240000000,
+      "qty_A": 610000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162400000000,
+      "qty_A": 688800000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162480000000,
+      "qty_A": 130690000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162495000000,
+      "qty_A": 8610000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162520000000,
+      "qty_A": 320000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162558000000,
+      "qty_A": 990000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162569000000,
+      "qty_A": 87260000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162582000000,
+      "qty_A": 30960000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 162785000000,
+      "qty_A": 660000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163080000000,
+      "qty_A": null,
+      "qty_B": 820000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163083000000,
+      "qty_A": null,
+      "qty_B": 340000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163084000000,
+      "qty_A": null,
+      "qty_B": 660000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163086000000,
+      "qty_A": null,
+      "qty_B": 460000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163088000000,
+      "qty_A": null,
+      "qty_B": 490000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163090000000,
+      "qty_A": null,
+      "qty_B": 2870000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163099000000,
+      "qty_A": null,
+      "qty_B": 930000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163100000000,
+      "qty_A": null,
+      "qty_B": 533400000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163102000000,
+      "qty_A": null,
+      "qty_B": 570000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163104000000,
+      "qty_A": null,
+      "qty_B": 10990000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163111000000,
+      "qty_A": null,
+      "qty_B": 610000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163116000000,
+      "qty_A": null,
+      "qty_B": 18960000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163123000000,
+      "qty_A": null,
+      "qty_B": 950000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163125000000,
+      "qty_A": null,
+      "qty_B": 10770000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163126000000,
+      "qty_A": null,
+      "qty_B": 5100000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163127000000,
+      "qty_A": null,
+      "qty_B": 850000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163128000000,
+      "qty_A": null,
+      "qty_B": 790000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163131000000,
+      "qty_A": null,
+      "qty_B": 320000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "bid",
+      "price": 163133000000,
+      "qty_A": null,
+      "qty_B": 840000,
+      "kind": "extra_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167886000000,
+      "qty_A": 330000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167888000000,
+      "qty_A": 620000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167889000000,
+      "qty_A": 790000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167892000000,
+      "qty_A": 360000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167894000000,
+      "qty_A": 1080000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167900000000,
+      "qty_A": 603210000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167902000000,
+      "qty_A": 350000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167903000000,
+      "qty_A": 400000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167906000000,
+      "qty_A": 540000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167907000000,
+      "qty_A": 4930000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167909000000,
+      "qty_A": 310000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167910000000,
+      "qty_A": 30290000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167911000000,
+      "qty_A": 1030000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167913000000,
+      "qty_A": 11770000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 167917000000,
+      "qty_A": 540000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 168000000000,
+      "qty_A": 1127680000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 168800000000,
+      "qty_A": 1830310000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 168808000000,
+      "qty_A": 1190000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 169600000000,
+      "qty_A": 489220000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 170400000000,
+      "qty_A": 1379810000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 171200000000,
+      "qty_A": 247640000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 172800000000,
+      "qty_A": 1623530000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 173227000000,
+      "qty_A": 4430000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 173268000000,
+      "qty_A": 680000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 174400000000,
+      "qty_A": 1754190000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 176000000000,
+      "qty_A": 9221550000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 177600000000,
+      "qty_A": 425320000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 215061000000,
+      "qty_A": 2440000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    },
+    {
+      "side": "ask",
+      "price": 235714000000,
+      "qty_A": 14020000,
+      "qty_B": null,
+      "kind": "missing_in_B"
+    }
+  ]
+}

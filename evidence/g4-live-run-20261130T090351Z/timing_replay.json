@@ -1,0 +1,29 @@
+{
+  "raw": "/tmp/g4-evidence/run-20261130T090351Z/raw.jsonl",
+  "symbol": "BTCUSDT",
+  "frames": 451,
+  "parsed": 451,
+  "rejected": 0,
+  "applied": 447,
+  "stale_dropped": 4,
+  "resyncs": 0,
+  "parse_phase_us": {
+    "count": 451,
+    "mean_us": 81.364,
+    "median_us": 45.586,
+    "p95_us": 239.083,
+    "max_us": 1160.911,
+    "total_us": 36695.155
+  },
+  "sequencer_apply_phase_us": {
+    "count": 451,
+    "mean_us": 7.091,
+    "median_us": 4.404,
+    "p95_us": 21.146,
+    "max_us": 79.21,
+    "total_us": 3197.86
+  },
+  "parse_fraction": 0.9198,
+  "apply_fraction": 0.0802,
+  "note": "APPROXIMATE: Python re-implementation of the frozen parse/sequencer stages; live C++ timings come from the driver-side duplicate-parse sample (sidecar.tsv dup_parse lines)."
+}
