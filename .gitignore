@@ -42,3 +42,5 @@ __pycache__/
 # evidence/g4-symbolday-*/raw.jsonl
 # evidence/g4-symbolday-*/log.txt
 # evidence/g4-symbolday-*/trace.txt
+# Live T2 driver output (evidence copies live under evidence/)
+t2-runs/

@@ -9,7 +9,8 @@ set(CMAKE_CXX_EXTENSIONS OFF)
 add_compile_options(-Wall -Wextra -Wpedantic)
 
 add_library(aegis_core src/orderbook.cpp src/matching.cpp src/l2book.cpp
-                   src/sync.cpp src/binance.cpp src/feedlog.cpp)
+                   src/sync.cpp src/binance.cpp src/feedlog.cpp
+                    src/trade.cpp)
 target_include_directories(aegis_core PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
 
 add_executable(aegis_unit_tests tests/unit_tests.cpp)
@@ -43,6 +44,15 @@ target_link_libraries(aegis_binance_unit_tests PRIVATE aegis_core)
 #        aegis_binance_property_tests sim <seed> <ops> <log> <trace> <final> <raw>
 add_executable(aegis_binance_property_tests tests/binance_property_tests.cpp)
 target_link_libraries(aegis_binance_property_tests PRIVATE aegis_core)
+
+# ------------------------------------------------------------------- M4 T2
+# Aggregate-trade adapter (separate T namespace, docs/T2_PROTOCOL_NOTE.md).
+# Usage: aegis_aggtrade_unit_tests <fixtures/aggtrade dir>
+add_executable(aegis_aggtrade_unit_tests tests/aggtrade_unit_tests.cpp)
+target_link_libraries(aegis_aggtrade_unit_tests PRIVATE aegis_core)
+
+add_executable(aegis_aggtrade_recovery_tests tests/aggtrade_recovery_tests.cpp)
+target_link_libraries(aegis_aggtrade_recovery_tests PRIVATE aegis_core)
 
 enable_testing()
 add_test(NAME unit COMMAND aegis_unit_tests)
@@ -81,6 +91,12 @@ add_test(NAME binance_replay_fixture
                  ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/live_fixture.log
                  ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/live_fixture.trace
                  ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/live_fixture.final)
+
+# M4 T2: parser/writer/golden fixture + recovery scenarios.
+add_test(NAME aggtrade_unit
+         COMMAND aegis_aggtrade_unit_tests
+                 ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/aggtrade)
+add_test(NAME aggtrade_recovery COMMAND aegis_aggtrade_recovery_tests)
 
 # ---------------------------------------------------------------------- G4
 # Live transport stack (G4_DESIGN.md v1.1, CR-3: OpenSSL + POSIX only).
@@ -124,6 +140,8 @@ if(AEGIS_PYTHON3)
            COMMAND ${AEGIS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tests/anchor_validator_tests.py)
   add_test(NAME replay_timing
            COMMAND ${AEGIS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_timing_tests.py)
+  add_test(NAME trade_ledger_validator
+           COMMAND ${AEGIS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tests/trade_ledger_validator.py selftest)
 else()
   message(WARNING "python3 not found: anchor_validator_ec_matrix and replay_timing tests not registered")
 endif()
@@ -133,3 +151,9 @@ endif()
 #                      [--ws-host H] [--ws-port P] [--rest-host H]
 add_executable(aegis_g4_driver src/g4_driver.cpp)
 target_link_libraries(aegis_g4_driver PRIVATE aegis_g4)
+
+# M4 T2 live driver — NOT a ctest (touches the public Internet on purpose).
+# Usage: aegis_t2_driver [--symbol BTCUSDT] [--out DIR] [--seconds N]
+#                      [--ws-host H] [--ws-port P] [--rest-host H]
+add_executable(aegis_t2_driver src/t2_driver.cpp)
+target_link_libraries(aegis_t2_driver PRIVATE aegis_g4)

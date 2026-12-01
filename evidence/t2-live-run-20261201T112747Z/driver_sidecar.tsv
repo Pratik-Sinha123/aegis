@@ -1,0 +1,3 @@
+ws	connected attempt=0
+ws	clean_close stop
+ws	disconnected	stop

@@ -1018,3 +1018,51 @@ scenario-only; same-ms cross-stream alignment class; AC impact
 params synthetic; performance measurement deferred to T13;
 BOOK-ONLY until T2. No source code was modified in this session;
 no frozen contract touched; nothing pushed to any remote.
+
+## 15. Milestone M4 T2 — Binance aggTrade adapter (complete, verified)
+
+Implemented and verified 1 December 2026 (baseline commit `d3f3691`).
+Full evidence: `docs/T2_VALIDATION.md`; protocol facts:
+`docs/T2_PROTOCOL_NOTE.md`.
+
+**What was built** — a separately-namespaced aggregate-trade pipeline:
+* `include/aegis/trade.hpp` + `src/trade.cpp`: strict WS/REST aggTrade
+  parsers (all-or-nothing, integer tick/lot domain, live-verified
+  instrument constraints), a `TradeSequencer` (any-id anchor, id-level
+  dedup, synchronous bounded REST backfill with fail-closed
+  discontinuity handling), the canonical `T` log (`T a p q f l T E m`),
+  the `W`/`Z` trace, and the `TradeAdapter`.
+* `aegis_t2_driver`: the live driver reusing the G4 transport stack
+  (WsShell, http::Client, REST backoff ladder) — no second
+  HTTP/TLS/WS implementation.
+* Three-clock timestamp discipline: venue `E` and trade `T` preserved
+  per record (`E = 0` is the documented REST-row sentinel); local
+  receive time goes to the non-canonical sidecar only, so identical
+  exchange-event input replays to identical canonical bytes.
+
+**Frozen contracts untouched** — the `S/D/B/A/V/F` namespace, M1–M3
+contracts, fee arithmetic, quantity identity, FillModels, TIF/STP and
+replay guarantees are unchanged; trade events live in their own `T`
+stream with their own schema, sequencing, validation and replay tests.
+
+**Verification (all PASS)** — ctest 25/25 (Release, 0 warnings);
+ASan+UBSan clean with leak detection; a cross-language golden fixture
+(byte-identical artifacts); 25 unit + recovery scenarios including a
+100k-event stress run whose counters match independently hand-derived
+expectations exactly; an independent Python ledger validator (own
+parser, L1–L9 invariants, negative controls) validating both the golden
+fixture and live-run artifacts; and a live BTCUSDT smoke run (200 real
+trades, contiguous ids, zero gaps/rejects/fail-closed events).
+
+**Bugs found by the verification itself**: a T-log reader that never
+stripped the trailing newline (rejected every well-formed log), a
+non-all-or-nothing REST body parser, two golden-fixture authoring
+errors, and three hand-written expectation slips — each caught by an
+independent check, not by trusting the implementation.
+
+**Gate state: T2 is CLOSED.** BOOK-ONLY is lifted for the T stream; T3
+(EventScheduler + LatencyModel) may start per the corrected IMPL_PLAN.
+Carried forward: no live gap/backfill occurred in the smoke run
+(recovery verified by tests only); rate-limit weights and the >1000
+REST limit boundary remain unverified; instrument profiles verified
+for BTCUSDT/ETHUSDT only.
