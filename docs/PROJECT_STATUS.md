@@ -828,3 +828,120 @@ py_compile OK, cmake Release build with 0 warnings, ctest **22/22 in
 Blocking owner decisions: (1) license (MIT / Apache-2.0 / GPL-3.0 /
 none, with recommendation), (2) CR-5a/b disposition (prerequisite for
 the 24 h symbol-day acceptance, which remains unclaimed).
+
+## 14. Milestone M4 — Quantitative execution simulator: DESIGN PHASE
+(complete as documentation; nothing implemented)
+
+**Session date: Dec 1 2026.** The full M4 design mission was
+executed as a documentation phase per the mission's own rules: no
+source code modified, no frozen contract touched, CR-5 remains
+proposed with the v1.1 anchor FAIL verdicts unchanged, no push to
+any remote, no 24 h validation claimed, no alpha strategy
+introduced, no fabricated benchmark numbers.
+
+**Phase 0 — repository and specification recovery.** SPEC_v1.2 read
+in full (88 lines) plus the G4_LIVE_PLAN §2.6 and M3_DESIGN §1
+corrections where the frozen FillModel definitions live:
+**A = Optimistic touch-fill, B = Conservative trade-through
+(default), C = Pessimistic N trade-throughs** — the mandatory
+three-mode sensitivity table, zero-market-impact disclosure, and
+the SPEC adverse-selection definition (mid drift T ms after own
+fill) were all recovered verbatim from the frozen texts, not
+reinvented. Interface scan of all 13 headers verified the reuse
+map: M4 consumes `L2Book`, `DiffSequencer`, `SnapshotSource`, the
+canonical log, the G4 transport shells, `InstrumentMeta` integer
+types, and the M2 fee formula/TIF/STP semantics; M1 `OrderBook` and
+M2 `MatchingEngine` are deliberately NOT reused for empirical
+validation (SPEC reserves the synthetic L3 for unit tests) — no
+second book or matcher is built. Key architecture decision
+recorded: the frozen A/B/C ARE the queue-uncertainty treatments in
+trade-event terms; a probabilistic allocation layer (treatment P)
+is a disclosed, calibrated extension that reports bands between the
+frozen bounds and is never merged into the mandatory table.
+
+**Ten deliverable documents created** (all v1.0 DRAFT, awaiting
+independent review; every one substantive with derivations,
+assumptions, worked examples, and test specifications):
+
+1. M4_MATHEMATICAL_FOUNDATION.md — probability framework
+   (F_recv filtration, stopping times, counting processes, hazard),
+   Poisson vs Hawkes with the do-not-assume-Hawkes decision rule and
+   100 ms-resolution identifiability limits, queue mathematics
+   (treatments A/B/C frozen + P probabilistic with update equations,
+   bias analysis, and hypergeometric worked examples), fill
+   probability derivations (Poisson tails, hazard signature, partial
+   fills), the frozen A/B/C as mathematical trigger statements with
+   the three-outcome worked example, and the Almgren–Chriss
+   derivation with the mean-variance objective, γ-provenance rule,
+   and the mandatory TWAP/VWAP/AC-baseline-first ordering;
+   assumptions ledger A1–A8.
+2. M4_EVENT_MODEL.md — the seven timestamps, latency chain
+   (no independence assumption without evidence; joint/scenario
+   model), class_rank+seq total tie-breaking order, the INV-1
+   no-future-information proof by construction with its property
+   tests, an int64 overflow policy, and a worked full round trip
+   where one latency parameter flips fill vs cancel.
+3. M4_EXECUTION_ACCOUNTING.md — 10-state own-order lifecycle with
+   exhaustive transition table, four-term identity including STP
+   and rejection buckets, frozen floor fee arithmetic with the
+   zero-fee edge case, integer P&L definitions, six worked examples
+   E1–E6, and the `exec_ledger.txt` artifact contract.
+4. M4_EXECUTION_METRICS.md — fill/spread metrics with exact sign
+   conventions (integral mid2 arithmetic), markout with the explicit
+   side convention and pre-registered horizons, the adverse-selection
+   ≠ market-impact discipline (zero-impact assumption stated),
+   implementation shortfall with residual opportunity cost, the
+   inventory-risk quadratic derivation with γ provenance and
+   alternative forms, and the mandatory A/B/C sensitivity table
+   schema. Contains a deliberately preserved sign-slip audit trail
+   as the U-M1 sign-convention fixture.
+5. M4_STATISTICAL_FRAMEWORK.md — the four distinctions (statistical
+   vs economic significance vs execution-model accuracy vs
+   profitability), LR-vs-Wald intervals, block bootstrap as default
+   for serial dependence, HAC SEs, pre-registered testing with FDR
+   family control, walk-forward, purged CV + embargo with
+   no-intersection property, calibration (reliability/Brier,
+   discrimination never the headline), PSI distribution-shift flags,
+   and the executable negative-control suite NC-R/S/L/F/Z/E.
+6. M4_DATA_REQUIREMENTS.md — what the current feed supports (book
+   state only; NO trade prints ingested), the per-parameter
+   identifiability table (identifiable / bound-identified /
+   declared / never identifiable: FIFO position and iceberg size),
+   the observable-vs-latent ledger, and the aggTrade adapter plan
+   (separate connector, new `T` log namespace, no frozen contract
+   touched ⇒ no CR required; CR-6 audit path if canonical formats
+   ever change). Interim BOOK-ONLY banner rule for all runs.
+7. M4_DESIGN.md — the dependency map (reused as-is / deliberately
+   not reused / new), C++ and Python component contracts, seed
+   management and determinism regime, data contracts, ownership
+   boundaries (C++ never estimates; Python never accounts except
+   as independent auditor), CI frozen-separation grep gate, and
+   the performance contract.
+8. M4_IMPLEMENTATION_PLAN.md — task sequence T1–T13 with gates and
+   dependencies (design review first; aggTrade adapter parallel;
+   independent ledger before any research tooling; baselines and
+   controls before any optimizer), the required technical review:
+   five unresolved mathematical questions (queue attribution inside
+   100 ms diffs, P allocation identifiability, latency-leg
+   independence, markout-under-zero-impact, AC discrete-vs-continuous
+   tolerance), identifiability summary, data requirements (aggTrade
+   + a multi-month capture campaign for walk-forward), the
+   recommended sequence, and falsifiability hooks.
+9. M4_ACCEPTANCE.md — gates separated into mathematical / software
+   / calibration / statistical-validation / performance /
+   deliverable completeness, with profitability explicitly not a
+   criterion; PASS / PASS WITH LIMITATIONS / FAIL vocabulary
+   anticipating the capture-campaign deferral.
+10. M4_RISK_REGISTER.md — 18 risks in the G4 format (semantic drift
+    from frozen texts, queue-position smuggle-in, leakage, latency
+    provenance laundering, adapter contract violation, statistical
+    erosion, BOOK-ONLY misinterpretation, anchor-limitation
+    propagation, iceberg liquidity, tie-sensitivity, mid-M4 CR-5
+    adoption, and others), each with mitigation AND detection, plus
+    the UNDETECTED-is-blocking rule.
+
+**Standing state:** the design is ready for independent review
+(implementation plan task T1 is exactly that review gate);
+implementation does not begin until the review is complete, per the
+mission's final instruction. All prior verdicts, evidence, and
+limitations stand unchanged.
