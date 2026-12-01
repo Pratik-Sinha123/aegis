@@ -35,28 +35,36 @@ N_submitted` — orders with ≥ 1 lot filled count as filled; also the
 
 With `s_quoted(t) = a(t) − b(t)` ticks:
 
-* **Quoted spread** (pre-trade): `s_quoted(t_decision)`.
-* **Effective spread** (per own fill at price `P_f`, sign-fixed):
+* **Quoted spread** (pre-trade): `s_quoted(t_decision)` = a − b
+  ticks.
+* **Effective spread** (per own fill at price `P_f`; cost-positive;
+  half-tick precision via integral `mid2`, value in TICKS):
 
-    ES = dir · (2·P_f − mid2(t_pre))        [in 2×tick units]
+    ES = dir · (2·P_f − mid2(t_pre)) / 2
 
   where `t_pre` is the last book state visible BEFORE the decision
-  (leakage-free definition). Interpretation: ES > 0 = paid inside…
-  no — ES > 0 means the fill was WORSE than mid (crossed the half-
-  spread) for a taker; ES < 0 = better than mid (passive fill).
-  Convention: cost-positive. A taker buy at the ask: `2·P_f −
-  mid2 = a − mid2 = s_quoted` → ES = +s_quoted (paid the full
-  spread). A maker buy filled at the bid: `ES = b − mid2·0.5…
-  2P_f − mid2 = 2b − (a+b) = −s_quoted` → ES = −s (earned the
-  spread). Worked example: a=100, b=98 (2×mid=198); taker buy at
-  100 → ES = +2; maker buy at 98 → ES = −2.
+  (leakage-free definition). ES > 0 = filled worse than the
+  pre-decision mid (a taker at the touch pays the half-spread
+  +s/2); ES < 0 = filled better than mid (a maker at the far touch
+  earns −s/2). **T1-review correction (F3):** the v1.0 formula
+  omitted the /2 normalization while its own examples used these
+  conventional values, and carried garbled interpretation prose —
+  both fixed here; odd values mean half-ticks when mid is
+  fractional. Worked example: a=100, b=98 → mid=99; taker buy at
+  100 → ES = +1 tick; maker buy at 98 → ES = −1 tick.
 * **Realized spread** (per fill, horizon τ):
 
-    RS(τ) = dir · (2·P_f − mid2(t_pre + τ))   [2×tick units]
+    RS(τ) = dir · (2·P_f − mid2(t_pre + τ)) / 2
 
-  ES minus price drift: the temporary component. RS is the spread
-  recovered after the market digested the trade; `ES − RS =
-  markout(τ)` (§3) up to the horizon's mid.
+  The spread measure net of the subsequent mid move. Exact
+  identities (T1-review corrected; all in ticks):
+
+    Markout(τ) = −RS(τ)                    (algebraic identity, §3)
+    ES − RS(τ) = dir · (mid(t_pre+τ) − mid(t_pre))   (signed drift)
+
+  Worked example: buy at 100, pre-mid 99; mid still 99 at τ →
+  RS = +1, Markout = −1 (paid a tick, not recovered); mid at τ
+  = 100.4 → RS = −0.4, Markout = +0.4 (favorable).
 
 ## 3. Markout analysis
 
@@ -88,19 +96,28 @@ For a fill at time `t`, price `P_f`, direction `dir`:
     modeling assumption, not a measurement. Markout ≠ impact; every
     report carries this sentence.
 * Worked example: buy 100 tick-lots at P_f=100 (mid2/2 = 100.0);
-  at +1 s mid2/2 = 100.4 → Markout(1 s) = +0.4 ticks favorable;
+  at +1 s mid2/2 = 100.4 → Markout(1 s) = +0.4 favorable;
   ES at t_pre (mid 99.8) = +0.2 → the trade was 0.2 worse than
-  pre-mid but 0.4 better one second later → net favorable 0.2
-  (realized-spread view: RS(1 s) = dir·(2·100 − 200.8) = −0.8 in
-  2×tick = −0.4 ticks = earned).
+  pre-mid but 0.4 better one second later → net favorable 0.2;
+  realized-spread view (T1-review normalization): RS(1 s) =
+  dir·(2·100 − 200.8)/2 = −0.4 tick (earned) and Markout = −RS =
+  +0.4 ✓.
 
 ## 4. Implementation shortfall
 
 Benchmark chosen explicitly and disclosed per run. Default:
 **arrival price** (mid at `t_decision` of the parent order).
 
-    IS = dir · Σ_k (P_k − P_bench) · q_k        [cost-positive: >0
-         + dir · (P_bench − P_close) · q_unfilled  = we lost]
+    IS = dir · Σ_k (P_k − P_bench) · q_k      [cost-positive: >0
+         + dir · (P_close − P_bench) · q_unfilled   = we lost]
+
+(T1-review correction F4: v1.0's second term read `P_bench −
+P_close`, flipping the residual's sign — the formula-literal
+reading gives −4 where the worked example correctly uses +4. The
+unfilled residual of a BUY in a rising market is a real loss: it
+is assumed completed at `P_close` — the revised-paper-portfolio
+convention; the cash-residual alternative is reported as a
+secondary line, since the convention choice changes the number.)
 
 * Term 1: realized shortfall on filled lots `q_k` at prices `P_k`.
 * Term 2: opportunity cost of the unfilled residual `q_unfilled`,
@@ -162,21 +179,28 @@ cells.
 
 ## 7. Worked micro-example tying the metrics together
 
-One session, one order (buy 5 @ 100.10 resting): decision mid
-100.00 (mid2=200 000 ticks·2 — units kept consistent in code);
-fill 5 @ 100.10 maker under A at t=12 s; mid2/2 at +1 s: 100.12;
-mid at +30 s: 99.95. ES = dir(2·100.10 − 200.00)/2… sign check per
-§2: maker buy at the bid side 100.10 when bid=100.10 (mid2 =
-100.10+99.90=200.00): ES = 2·100.10 − 200.00 = +0.2 (2×tick) =
-+0.1 tick — wait: a maker buy fills at the BID, which is BELOW
-mid: here bid=100.10 > mid 100.00 → the price 100.10 was the ask
-side; correct the example: resting buy at 100.10 fills only when
-ask ≤ 100.10 i.e. it became aggressive — this is exactly the kind
-of sign slip §2 exists to prevent: the worked example is left in
-the document deliberately as the sign-audit fixture (test U-M1
-asserts the corrected computation: resting buy fills at bid 100.10
-with ask 100.20 → ES = 2·100.10 − 200.30… corrected fixture shipped
-in U-M1 with hand-verified numbers).
+The v1.0 of this section preserved a deliberately uncorrected
+sign-slip as an audit trail; the T1 review hand-verified the
+corrected computation, which is now the text (U-M1 asserts these
+exact numbers, and its negative variant reproduces the original
+slip as a must-fail case):
+
+One order: resting buy 5 lots at bid 100.10 with ask 100.20
+(s = 10 ticks, mid2 = 200.30, mid = 100.15). Maker fill of all 5
+at 100.10 at t = 12 s.
+
+* ES = dir·(2·100.10 − 200.30)/2 = (200.20 − 200.30)/2 = **−5
+  ticks** (passive fill, better than mid).
+* At +1 s the mid rises to 100.20 (mid2 = 200.40): Markout(1 s) =
+  dir·(100.20 − 100.10) = **+0.10 tick** favorable; RS(1 s) =
+  −Markout = −0.10 tick.
+* A taker buy at the ask 100.20 instead: ES = (2·100.20 −
+  200.30)/2 = **+5 ticks** (paid the half-spread).
+* IS with bench = decision mid 100.15: maker path IS =
+  5·(100.10 − 100.15) = −0.25 tick-lots (better than bench);
+  taker path IS = 5·(100.20 − 100.15) = +0.25.
+* Inventory penalty form check (γ = λ declared): R = λ·q²·σ̂²·Δt
+  with provenance fields emitted.
 
 ## 8. Test specification
 
@@ -189,9 +213,11 @@ in U-M1 with hand-verified numbers).
 * U-M4: inventory penalty forms — quadratic vs linear vs cap on
   one hand sequence; γ provenance field required.
 * P-M: invariance — metrics unchanged under pending-queue shuffle;
-  identity `ES − RS(τ) = Markout(τ)·1` (in matching units) on
-  random runs (unit-consistency property, exact up to rounding of
-  the half-tick convention).
+  identity properties on random runs (T1-review corrected):
+  `Markout(τ) = −RS(τ)` exactly, and `ES − RS(τ) =
+  dir·(mid(t_pre+τ) − mid(t_pre))` exactly (integer-exact in
+  2×tick units; the v1.0 "ES − RS = Markout" identity was false
+  and is retained in U-M1's negative variant as a must-fail case).
 * N-M: fee omission control — recomputing net P&L without fees
   must trip the report's own reconciliation (SPEC negative-control
   discipline).

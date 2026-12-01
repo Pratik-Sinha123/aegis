@@ -9,7 +9,11 @@ problems, data requirements, and the recommended order.
 
 **T1 — Design review (owner gate).** The nine M4 docs reviewed and
 adopted, or revised. No code before this. Deliverable: signed-off
-doc set (git commit).
+doc set (git commit). **T1 OUTCOME (Dec 1 2026): executed —
+M4_T1_INDEPENDENT_REVIEW.md; verdict APPROVED WITH DOCUMENTED
+LIMITATIONS; 9 MAJOR + 7 MINOR findings, all corrected in the doc
+set in the same commit. The T1 gate is CLOSED; T2 and T3 may
+start.**
 
 **T2 — aggTrade adapter (unblocks T7–T11).** `AggTradeConnector`, `T`
 log namespace, sequencing + gap policy, replay tool, unit fixtures,
@@ -31,6 +35,13 @@ trade prints + taker price-priority walk against the replayed book;
 fixtures from the foundation doc's worked examples (three-outcome
 sequence); M2 matching-invariant fixtures reused as semantic
 anchoring (synthetic L3 in unit tests only — SPEC scope).
+**Owner gate (T1-review F9):** the FillModel C reading — "N
+trade-through EVENTS" per SPEC corr #3 / G4_LIVE_PLAN §2.6, not
+"N price levels" — must be explicitly confirmed by the owner
+before C is coded; U-FM-C ships dual-reading fixtures so a silent
+re-reading fails loudly. Until T2 evidence exists, all passive
+triggers are inert (no trade prints) — BOOK-ONLY runs support
+taker-only execution research (DATA_REQUIREMENTS §2).
 
 **T6 — ExecutionSimulator composition + run artifacts.**
 Config/manifest/metrics emission, fail-closed replay validation,
@@ -69,10 +80,12 @@ as evidence with reproducibility manifests.
 **T13 — M4 acceptance run.** M4_ACCEPTANCE gates executed and
 recorded; verdict written; limitations section mandatory.
 
-Dependencies: T2 ∥ T3–T6; T7 after T6; T8 ∥ T7; T9–T10 after T5;
-T11 after T7+T8; T12 after T11; T13 last. T2 can slip without
-blocking T3–T6 (book-only runs are banner-labeled per
-DATA_REQUIREMENTS §2).
+Dependencies: T2 ∥ T3–T6; T7 after T6; **T8 after T7** (T1-review
+F16: the stats tooling may be DEVELOPED in parallel, but no
+research output is usable pre-T7 — every statistic must be born
+reconciled); T9–T10 after T5; T11 after T7+T8; T12 after T11;
+T13 last. T2 can slip without blocking T3–T6 (book-only runs are
+banner-labeled per DATA_REQUIREMENTS §2).
 
 ## 2. Estimation and data prerequisites per task
 
@@ -90,15 +103,18 @@ DATA_REQUIREMENTS §2).
 ### 3.1 Unresolved mathematical questions (open, listed honestly)
 
 1. **Queue depletion attribution inside a 100 ms diff**: E/C split
-   is bound-identified even WITH aggTrade unless trade-id joins
-   resolve every batch (foundation §2.4). If unresolved empirically,
-   treatment P's variance is dominated by an assumption — acceptable
-   (it reports bands) but must be said in every P result.
+   is bound-identified; the trade-id join CANNOT resolve it
+   across streams (disjoint id spaces — T1-review F6). Exact
+   attribution is limited to unambiguous batches inside the
+   same-ms alignment-uncertainty class. Treatment P's variance is
+   therefore assumption-dominated — acceptable (it reports
+   bands) but must be said in every P result.
 2. **Treatment P allocation parameter θ**: not identifiable from
-   displayed data; the sweep-over-θ design replaces calibration
-   claims with disclosed ranges. Whether a defensible point
-   estimate exists at all is an OPEN research question, not a
-   pending implementation item.
+   displayed data; under exchangeability it is DERIVED
+   (Q_ahead′/Q_p′) and the reported sensitivity is a scenario tilt
+   grid (T1-review F12), never an estimated probability. Whether a
+   defensible point estimate exists at all is an OPEN research
+   question, not a pending implementation item.
 3. **Latency leg independence**: no evidence for or against
    correlation in our data; the joint-scenario model exists to make
    the assumption explicit and sweepable, but empirical joint
@@ -122,8 +138,9 @@ DATA_REQUIREMENTS §2).
   exact FIFO queue position; iceberg hidden size.
 * Not identifiable today (blocked on aggTrade): execution
   intensities; fill labels; E/C splits; Hawkes trade clustering.
-* Bound-identified: cancels vs executions (until the trade-id join
-  is proven at the event level).
+* Bound-identified: cancels vs executions (exact split only for
+  batches unambiguous within the same-ms alignment-uncertainty
+  class — no shared cross-stream sequence id exists, T1-review F6).
 * Declared-not-estimated: fees, L_outbound/L_exchange, γ.
 
 ### 3.3 Data requirements (consolidated)

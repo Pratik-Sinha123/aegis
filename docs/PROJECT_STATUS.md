@@ -945,3 +945,76 @@ assumptions, worked examples, and test specifications):
 implementation does not begin until the review is complete, per the
 mission's final instruction. All prior verdicts, evidence, and
 limitations stand unchanged.
+
+### §14.1 M4 T1 independent mathematical review — EXECUTED (Dec 1 2026, later session)
+
+**Verdict: APPROVED WITH DOCUMENTED LIMITATIONS.** Full report:
+docs/M4_T1_INDEPENDENT_REVIEW.md (new, this session). The review
+re-verified the repository baseline (commit `cbba673`, clean tree,
+all ten docs line-counted), re-derived every worked example
+independently (exact arithmetic + seeded Monte-Carlo), and
+constructed six adversarial event-time timelines.
+
+**Findings: 0 BLOCKER, 9 MAJOR, 7 MINOR, 7 OBSERVATIONS** — every
+MAJOR was a defect in the NEW-model math documentation, none in the
+frozen layer; all were corrected in the doc set in the same commit
+with recurrence tests specified. The substantive corrections:
+
+* **F1 — queue-P single-channel conflation** (exchangeable removal
+  wrongly applied to executions, which are deterministic FIFO
+  front-removals): FOUNDATION §3.6 rewritten as a two-channel
+  update; verified two-channel example E[Q_ahead⁺] = 32.55 vs the
+  conflated 36.0.
+* **F2 — compound-Poisson fill probability missing**: derived and
+  added (M0a/M0b); verified that at equal executed-lot rate the
+  trade-size distribution is non-monotone in fill probability
+  (v=1/2/4 → 0.542/0.560/0.456), so the unit-lot model is NOT a
+  bound for the compound model.
+* **F3/F4/F13 — metrics normalization and identities**: effective
+  spread normalized to the conventional ES = dir·(2P_f − mid2)/2
+  (v1.0 formula and examples disagreed), the false "ES − RS =
+  Markout" identity replaced by the verified set (Markout = −RS;
+  ES − RS = signed mid drift), IS residual term sign corrected
+  (formula-literal −4 vs the example's correct +4), U-M1 fixture
+  numbers hand-verified (maker ES = −5 ticks at s = 10 ticks).
+* **F5 — lifecycle gaps**: PendingAck → Expired and IOC
+  partial-at-arrival expiry paths added (IOC/FOK expire at arrival,
+  never rest); cancel-before-ack rule stated.
+* **F6 — cross-stream alignment over-claim**: trade ids and depth
+  U/u are disjoint sequence spaces — no shared event identifier
+  exists; alignment is timestamp-only with an explicit same-ms
+  uncertainty class; DATA_REQ §5 now specifies duplicate/out-of-
+  order/gap/reconnect handling and FOUNDATION §2.4's bounds were
+  re-derived cleanly.
+* **F7 — Almgren–Chriss E[C] garble** cleaned with a units/
+  dimensions table and a defined discretization-error protocol.
+* **F8 — trigger/allocation factorization** made explicit (A/B/C
+  pin specific (trigger × allocation) pairs; P varies allocation
+  only; mandatory A/B/C table unchanged).
+* **F9 — FillModel C interpretation**: frozen texts read "N
+  trade-through EVENTS" (not "N price levels"); events reading
+  retained, owner-confirmation gate added at T5, U-FM-C dual-reading
+  fixture, risk R20.
+* Minor: hypergeometric SD corrected 2.8 → 1.48 (F10); percent
+  error 0.005% → 0.5% and hazard asymptote h → λ (F11); θ
+  reframed as a SCENARIO tilt grid, never an estimated probability
+  (F12); HAC n ≥ 50 guard, reliability min-bin ≥ 30, concrete
+  purge/embargo example (F14); performance-gate measurement
+  methodology defined (F15); T8 now strictly after T7 for output
+  use (F16); risk register extended with R19 (alignment
+  uncertainty) and R20 (C-interpretation drift).
+
+**EVENT_MODEL passed all six adversarial timelines unmodified**
+(fill-before-cancel race both directions, out-of-order handling via
+frozen fail-closed sync, shared-tie class_rank+seq ordering,
+future-info impossibility, ack-gap cancel race, same-ns own-order
+STP case) — INV-1's measurability argument verified mathematically.
+
+**Gate state: T1 is CLOSED; T2 (aggTrade adapter) and T3
+(EventScheduler + LatencyModel) may start**, both per the corrected
+IMPL_PLAN. T5 additionally requires the owner's confirmation of
+the C reading. Limitations carried forward: P parameters
+scenario-only; same-ms cross-stream alignment class; AC impact
+params synthetic; performance measurement deferred to T13;
+BOOK-ONLY until T2. No source code was modified in this session;
+no frozen contract touched; nothing pushed to any remote.

@@ -73,8 +73,15 @@ every run report — mechanically absent = gate fail.
 ## 5. Performance
 
 * P-1 Sustained replay+simulation throughput ≥ 20 k events/s per
-  core on the reference capture (measured at M4 time; the >200 k/s
-  parse headroom gives margin, but the gate is the MEASUREMENT).
+  core (T1-review F15 methodology, defined so the number is
+  reproducible: reference workload = the committed G4 BTCUSDT
+  capture replayed at ≥ capture pace with ≥ 10 open simulated
+  orders and ≥ 1 own-order fill per 100 market events; Release
+  build, single thread, sanitizers OFF, on the G4 evidence host
+  (host id recorded in the run manifest); metric = sustained
+  events/s over a ≥ 10-minute run; the >200 k/s parse headroom
+  gives margin, but the gate is the MEASUREMENT — and it never
+  substitutes for a correctness gate).
 * P-2 Memory bounded (O(open orders + book)) — asserted by run
   manifest over a long replay.
 * P-3 Latency-model draws and scheduler cost do not dominate: profile

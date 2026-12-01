@@ -61,6 +61,10 @@ are often < 30, where Wald is unreliable; LR-based Poisson CI
 * Any regression/t-test over event-indexed or minute-indexed series
   uses **HAC (Newey–West)** SEs with lag = `4(T/100)^(2/9)` rule +
   reported sensitivity at lags {rule/2, rule, 2·rule}.
+  **Small-n guard (T1-review F14):** HAC SEs require n ≥ 50; below
+  that, naive SEs are reported WITH a SMALL-N flag and the result
+  is labeled exploratory — no confirmatory claim is permitted off
+  a sub-50 HAC estimate.
 * Batch means for simulator-throughput-type metrics.
 * A run report that quotes a naive SE where HAC applies is
   INVALID by definition of this framework (reconciliation checks
@@ -108,20 +112,32 @@ are often < 30, where Wald is unreliable; LR-based Poisson CI
 * Implemented as a pure function over fold indices; property test
   asserts: no train label window intersects any test fold or its
   embargo (verifiable, not aspirational — NC-L catches violations).
+* **Concrete example (T1-review F14; hand-checked):** a
+  fill-probability sample decided at 10:00:00 with a 30 s markout
+  label window [10:00:00, 10:00:30] vs a test fold [10:00:15,
+  10:00:45] — the label overlaps the test fold ⇒ PURGED. A sample
+  at 10:00:50 (label [10:00:50, 10:01:20]) does not overlap the
+  fold, but the embargo (h_max = 30 s label horizon + L_total P99
+  ≈ 31 s) covers [10:00:45, 10:01:16] ⇒ EMBARGOED. A sample at
+  10:01:30 is admissible.
 
 ## 8. Calibration and out-of-sample evaluation
 
 * **Reliability diagrams + Brier score** for every probabilistic
   model (fill probability M0/M1, treatment P bands): deciles of
-  predicted P vs observed frequency, OOS only.
+  predicted P vs observed frequency, OOS only. **Min-bin rule
+  (T1-review F14):** each reliability bin requires ≥ 30 samples;
+  adjacent bins merge otherwise — a bin's point without n is not
+  reported.
 * Discrimination (AUC) reported but NEVER the headline (project
   history: AUC 0.51 ≠ signal); calibration is the acceptance
   statistic for model accuracy (M4_ACCEPTANCE §4).
 * **Distribution shift**: PSI (population stability index) on
   covariate distributions between train and test windows, reported
-  per fold; PSI > 0.25 flags the fold as regime-shifted and the
-  report shows results with and without flagged folds — no silent
-  exclusion.
+  per fold; PSI > 0.25 flags the fold as regime-shifted (0.25 is an
+  industry heuristic, not derived — a flag, never a threshold of
+  truth) and the report shows results with and without flagged
+  folds — no silent exclusion.
 * **OOS discipline**: any model touched after seeing its test fold
   is permanently burned; new registrations required (git commit
   order proves it).

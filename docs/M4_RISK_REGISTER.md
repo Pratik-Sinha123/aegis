@@ -26,6 +26,8 @@ as such (no fabricated quantification).
 | R16 | Iceberg/hidden liquidity violates displayed-quantity reasoning at exactly the levels we study | Low | High | scenario C bounds; A8 assumption ledger; documented unobservability | cross-check anomaly inventory (T2) |
 | R17 | Tie-breaking at identical sim_ns flips outcomes silently | Low | High | class_rank+seq total order + tie-sensitivity statistic reported per run (EVENT_MODEL §6) | tie-sensitivity report field |
 | R18 | CR-5 is approved mid-M4 and its rev-2 domain changes book-replay guarantees | Low | Medium | M4 consumes whatever domain is frozen at adoption time; docs reference CR-5 as pending, not assumed | owner gate at adoption |
+| R19 | Cross-stream alignment uncertainty (trade ids and depth U/u are disjoint sequence spaces; same-ms trade/diff ordering structurally unresolvable) silently treated as exact attribution | Medium | High | alignment-uncertainty class on every cross-stream statistic; exact E/C only for unambiguous batches (T1-review F6; DATA_REQ §5, FOUNDATION §2.4) | T2 cross-check anomaly inventory; report schema requires the uncertainty-class field |
+| R20 | FillModel C interpretation drift ("N trade-through events" per frozen text vs "N price levels" in informal restatements — T1-review F9) | High | Low | frozen-text reading recorded in FOUNDATION §5; owner-confirmation gate at T5; U-FM-C dual-reading fixture | U-FM-C fails loudly on a silent re-reading |
 
 ## Standing risk discipline
 

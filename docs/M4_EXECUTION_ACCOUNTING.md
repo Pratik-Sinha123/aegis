@@ -26,6 +26,7 @@ Valid transitions (exhaustive; anything else is a ledger error):
 | PendingAck | Rejected | venue/venue-sim rejection (bad price tick, min qty, self-cross guard, risk limit) |
 | PendingAck | Live | ack (t6), zero fills so far |
 | PendingAck | PartiallyFilled | ack carries an immediate fill (e.g. crossing order) |
+| PendingAck | Expired | IOC/FOK ARRIVAL expiry: zero fills (FOK not fully executable after STP pre-sweep; IOC finds no crossable liquidity) — residual expires during arrival processing (T1-review F5: these TIFs never rest, so Live→Expired cannot fire for them) |
 | Live | PartiallyFilled | first partial fill notification |
 | PartiallyFilled | PartiallyFilled | further partial fill |
 | PartiallyFilled | Filled | final lot filled |
@@ -34,13 +35,21 @@ Valid transitions (exhaustive; anything else is a ledger error):
 | PartiallyFilled | PendingCancel | cancel sent with partial fills on record |
 | PendingCancel | Cancelled | venue confirms cancel, remaining > 0 cancelled |
 | PendingCancel | Filled | fill races the cancel (fill notification wins — §M4_EVENT_MODEL §7 case 3) |
-| Live | Expired | TIF expiry (IOC/FOK residual) with zero fills |
-| PartiallyFilled | Expired | IOC/FOK residual after partial fills |
+| Live | Expired | TIF deadline (time-bound TIFs only; IOC/FOK never rest — they expire at arrival via the PendingAck rows; T1-review F5) |
+| PartiallyFilled | Expired | TIF deadline after partial fills; IOC partial-at-arrival takes PendingAck → PartiallyFilled → Expired (T1-review F5) |
 | PendingCancel | Cancelled(0 remaining) | degenerate: everything filled before cancel lands — recorded as Filled instead (table forbids the duplicate) |
 
 Terminal states: Rejected, Cancelled, Filled, Expired. No order
 leaves a terminal state; duplicate terminal notifications are
 counted and rejected (M4_EVENT_MODEL §9 negative control).
+
+**Cancel-before-ack rule (T1-review F5):** cancel requests for
+orders in Created/Submitted/PendingAck are rejected at the
+gateway with a typed reason (`CancelTooEarly`) — a rejection
+record, not a lifecycle transition; the first cancellable state
+is Live. A cancel racing an in-flight fill resolves at the venue
+(EVENT_MODEL §7): if the fill occurred first, the cancel is
+recorded Rejected and the order is Filled.
 
 **TIF semantics are inherited from the frozen SPEC §5 rules, not
 reinvented:** market residual → cancelled (`NoLiquidity`); IOC

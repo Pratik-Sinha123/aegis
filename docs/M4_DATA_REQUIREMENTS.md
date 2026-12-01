@@ -51,7 +51,7 @@ BOOK-ONLY run and every report is banner-labeled `BOOK-ONLY
 | λ_cancel at p | aggTrade + depth join | C = δQ + E bounds (foundation §2.4) | BOUND-ONLY until event-level join | executions/arrivals inside one diff mask cancels |
 | Hawkes μ, α, β (trade arrivals) | aggTrade | MLE + diagnostics (foundation §2.2–2.3) | YES at ms resolution | sub-100 ms structure invisible in depth; only aggTrade resolves |
 | Q_ahead(t) own queue position | nothing available | — | NO (latent) | aggregated L2 gives no FIFO order — never claimed; A/B/C bracket it |
-| A/E/C split per event | aggTrade + depth | event-time join | PARTIAL | simultaneous A+E in one 100 ms diff ambiguous; trade-id join resolves most |
+| A/E/C split per event | aggTrade + depth | timestamp-aligned join + bounds (foundation §2.4) | PARTIAL | NO shared sequence id between streams; same-ms trade/diff ordering structurally unresolvable — alignment-uncertainty class; exact attribution only for unambiguous batches (T1-review F6) |
 | Iceberg hidden size | nothing available | — | NO | display understates interest; scenario C bounds |
 | Fill prob covariates (spread, imbalance, vol) | depth | trailing windows (foundation §4.4) | YES | labels need aggTrade; covariates themselves depth-sufficient |
 | Fill-probability calibration curves | aggTrade labels | reliability/Brier (stats §8) | YES once labels exist | walk-forward mandatory |
@@ -82,9 +82,26 @@ canonical log extension in a **new namespace** (trade events `T`
 lines in a separate file; the frozen S/D/B/A/V/F formats untouched).
 * Wire format: `<symbol>@aggTrade` JSON (aggregated trade: price,
 qty, first/last trade id, T ms timestamp, m maker-is-buyer flag).
-  Sequencing: trade ids strictly increasing; gaps ⇒ resync gap
-  policy (REST `/api/v3/aggTrades` backfill) — the M3 gap discipline
-  transposed, with its own counters and fail-closed semantics.
+  Sequencing: trade aggregate ids strictly increasing within the
+  stream; **duplicate handling (T1-review F6):** WS redeliveries on
+  reconnect are deduped by aggregate trade id, idempotent on
+  replay; **out-of-order handling:** id regressions are counted and
+  resequenced (they indicate reconnect boundaries); **gap
+  detection:** id discontinuity ⇒ resync via REST
+  `/api/v3/aggTrades` backfill — the M3 gap discipline transposed,
+  with its own counters and fail-closed semantics; **reconnection:**
+  resume from the last committed id + backfill the gap before any
+  consumer sees the stream live again.
+* **Cross-stream alignment (T1-review F6 — a structural limit, not
+  a solvable join):** trade ids and depth `U/u` ids are DISJOINT
+  sequence spaces; there is no shared event identifier. Alignment
+  between a trade print and a depth diff is observable only via
+  venue ms timestamps, and same-millisecond ordering is
+  structurally unresolvable. Every cross-stream statistic
+  therefore carries an explicit alignment-uncertainty class
+  (± 1 ms + same-ms events), and exact execution-vs-cancellation
+  attribution is claimed only for batches whose trades and net
+  changes are unambiguous within that window.
 * Validation: unit fixtures from venue docs; property tests (id
   monotone, qty > 0, price on grid); live smoke = anchor-style
   cross-check (trade prints vs depth depletion at traded prices:

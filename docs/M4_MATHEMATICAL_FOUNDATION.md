@@ -221,18 +221,29 @@ limit empirically inside the unit tests.
 
 With aggTrade jointly time-aligned to the depth replay, per price
 level `p` and event window: net depth change `δQ_p`, traded volume
-`V_p` (lots, executions), hence
+`V_p` (lots, executions).
 
-    arrivals A_p ≥ max(0, δQ_p + V_p)   (if δQ measured after)
-    cancels  C_p ≥ max(0, -(δQ_p) - ... )
+With `E_p = V_p` (executed volume at `p`, valid for executions
+against displayed quantity; iceberg replenishment appears as
+arrivals — A8):
 
-Only the bounds are identified in general (an execution and a
-simultaneous arrival can mask each other inside one 100 ms diff);
-exact split needs event-level join of trade prints and depth diffs —
-partially achievable because aggTrade carries its own update
-sequence. The identifiability table (M4_DATA_REQUIREMENTS §3) lists
-which parameters are point-identified, bound-identified, or
-scenario-only.
+    A_p − C_p = δQ_p + V_p   (net displayed change plus executions)
+    hence  A_p ≥ max(0, δQ_p + V_p)
+           C_p ≥ max(0, −(δQ_p + V_p))
+
+**T1-review correction (was garbled in v1.0).** The bounds are
+what is identified in general: an execution and a simultaneous
+arrival can mask each other inside one 100 ms diff. Trade and
+depth streams share NO sequence identifier (trade aggregate ids
+and depth `U/u` are disjoint id spaces), so cross-stream ordering
+is observable only via venue ms timestamps, with same-millisecond
+trade/diff ordering structurally unresolvable — an explicit
+alignment-uncertainty class (M4_DATA_REQUIREMENTS §5). Exact E/C
+attribution is claimed only for batches whose trades and net
+changes are unambiguous within that window; everything else is
+reported inside the uncertainty class. The identifiability table
+(M4_DATA_REQUIREMENTS §3) lists which parameters are
+point-identified, bound-identified, or scenario-only.
 
 ## 3. Queue-position mathematics (the central object)
 
@@ -330,40 +341,64 @@ a second through-print must occur; the order fills then.
 Monte-Carlo layer reported BETWEEN the A and B bounds; never mixed
 into the mandatory A/B/C sensitivity table.**
 
-Assumption (uniform-cancellation): each depleted lot is removed
-from the ahead-queue with probability `Q_ahead / Q_p` and from
-behind otherwise (proportional allocation; the classic
-random-position cancellation model). Update for a depletion of
-`d` lots at `p`:
+**T1-review revision (F1):** the v1.0 draft applied exchangeable
+removal to ALL depletion — wrong: executions are FIFO FRONT
+removals and must be a separate deterministic channel. The
+**two-channel update** (per event, never batched over a window):
 
-    E[Q_ahead(t⁺)] = Q_ahead · (1 − d / Q_p)  (approx., d ≤ Q_p)
-    Var via hypergeometric-style law:  d·(Q_ahead/Q_p)(1−Q_ahead/Q_p)
-                                        · (Q_p−d)/(Q_p−1)
+* **Execution channel (deterministic):** price-time priority
+  consumes the front of the queue — `Q_ahead⁺ = max(0,
+  Q_ahead − E_p)` with `E_p` the aggTrade-executed lots at `p`.
+* **Cancellation channel (exchangeable):** each cancelled lot is
+  removed uniformly at random from the REMAINING displayed lots
+  `Q_p′ = Q_p − E_p` (new arrivals applied first; arrivals never
+  change `Q_ahead`, only the population):
 
-`Q_ahead(τ)` is then a pure-death process with state-dependent death
-probability; our order's first fill time is the hitting time of 0.
-Derived fill probability under Poisson depletions of lot-rate `λ_d`:
+    Q_ahead′ = max(0, Q_ahead − E_p)
+    E[Q_ahead⁺] = Q_ahead′ · (1 − C_p / Q_p′)
+    Var = C_p·(Q_ahead′/Q_p′)·(1−Q_ahead′/Q_p′)·(Q_p′−C_p)/(Q_p′−1)
 
-    P(T_fill ≤ τ) ≈ P( cumulative ahead-depletion ≥ Q_ahead(t₀) )
+`Q_ahead(τ)` is a death process (deterministic + random steps);
+first fill = hitting time of 0, own lots then fill lot-by-lot
+(§4.3). Fill probability is computed by seeded Monte-Carlo over
+the event stream (SPEC §2.4: ≥ 5 pre-registered seeds; report the
+seed band, never a single draw).
 
-computed exactly by convolution/Monte-Carlo per seed (SPEC §2.4:
-≥ 5 pre-registered seeds; report the seed band, never a single
-draw). **Calibration inputs:** lot-level depletion intensity and
-its ahead/behind split — the split is NOT observable (both ahead
-and behind belong to others); `Q_p` and `δQ_p` are; executions vs
-cancels need aggTrade. So P's parameters are **partially
-identifiable**: depletion intensity estimable from depth; the
-allocation proportion is a modeling assumption whose sensitivity
-must be swept (report P at allocation probabilities
-evenly in [0, 1] — the honest range). **Bias:** optimistically
-biased if cancellations concentrate at the back (impatient late
-joiners — plausible), pessimistically if concentrated at front.
-When invalid: iceberg replenishment, queue-position-dependent
-cancellation strategies, and sub-100 ms dynamics invisible in the
-depth cadence. **Worked example:** `Q_p = 100`, `Q_ahead = 40`, one
-depletion `d = 10` → `E[Q_ahead⁺] = 36`, SD ≈ 2.8 lots
-(hypergeometric); five consecutive `d = 10` depletions give
-`E[Q_ahead] ≈ 40·(0.9)⁵ ≈ 23.6` — with seed spread reported.
+**Cancellation-location scenario parameter (F12 — NOT an
+estimated probability).** Under exchangeability the per-cancelled-
+lot ahead-removal probability is DERIVED — `Q_ahead′/Q_p′` — not a
+free parameter. Reported sensitivity is a TILT scenario grid
+`b ∈ {−1, −0.5, 0, +0.5, +1}` over cancellation-location bias
+(`b = 0` exchangeable; `b > 0` cancels concentrated toward the
+front = pessimistic for us; `b < 0` toward the back = optimistic),
+labeled SCENARIO in every table. It is never described as
+calibrated or estimated: **no data obtainable identifies
+cancellation location.**
+
+**Boundary cases (enumerated, per the T1 review):** zero queue
+ahead (any execution fills us; P degenerates to the touch case);
+all displayed quantity ahead (cancels remove ahead w.p. 1); no
+cancellation (P is deterministic E-subtraction); all-execution
+deterministic; all-cancellation pure hypergeometric; arrivals
+mid-interval (population update only); partial own execution
+(own lots fill once Q_ahead = 0). **When invalid:** iceberg
+replenishment (masked as arrivals), queue-position-dependent
+cancellation strategies, sub-100 ms dynamics invisible in the
+depth cadence, and the E/C split itself (§2.4 bounds) — assumptions
+ledger A4.
+
+**Worked examples (hand-verified in the T1 review):** `Q_p = 100`,
+`Q_ahead = 40`; one event with `E_p = 6`, `C_p = 4`:
+`Q_ahead′ = 34`, `Q_p′ = 94` → `E[Q_ahead⁺] = 34·(1 − 4/94) ≈
+32.55`, Var ≈ 0.894, SD ≈ 0.95. Pure-cancel event (`E_p = 0`,
+`C_p = 10`): `E[Q_ahead⁺] = 36`, Var = 10·0.4·0.6·(90/99) ≈ 2.18,
+**SD ≈ 1.48** (v1.0's "SD ≈ 2.8" was an arithmetic error — T1
+review F10). Five consecutive pure-cancel events of `C = 10`
+(no arrivals): `E[Q_ahead] ≈ 40·0.9⁵ ≈ 23.6` — seed spread
+reported. **Identifiability:** depletion intensity estimable from
+depth; the E/C split bound-identified + same-ms uncertainty class
+(§2.4); the cancellation-location tilt is scenario-only — never
+called calibrated.
 
 ### 3.7 The three (plus one) treatments in one table
 
@@ -372,7 +407,21 @@ depletion `d = 10` → `E[Q_ahead⁺] = 36`, SD ≈ 2.8 lots
 | A Optimistic | first trade AT `p` | improves (exact V) | yes | bound (upper) |
 | B Conservative | first trade THROUGH `p` | improves (exact V, price) | yes | bound (lower), default |
 | C Pessimistic | N trade-throughs | same as B | yes | bound (lower-lower) |
-| P Probabilistic | MC hitting of `Q_ahead = 0` | required for calibration | no — extension | distribution between bounds |
+| P Probabilistic | MC hitting of `Q_ahead = 0` | required (E/C split) | no — extension | distribution between bounds |
+
+**Factorization (T1 review F8).** Fill determination is the product
+of two separable experimental factors: (i) **trigger evidence**
+(what a trade print is allowed to prove) and (ii) **queue-allocation
+assumption** (where our lot is assumed to sit). The frozen models
+pin specific pairs: A = (at-p trigger, front allocation, per-trade
+partial fills min(n, V)); B = (through-p trigger, full-sweep
+allocation, atomic fill); C = (N-through trigger, full-sweep,
+atomic); P = (at-p trigger, probabilistic allocation §3.6,
+per-lot). The mandatory A/B/C sensitivity table is UNCHANGED by
+this factorization — it exists so that P's allocation factor can
+be varied WITHOUT redefining the frozen models. Partial-fill
+allocation and TIF are further independent axes (TIF per SPEC
+§5; partial allocation per model row above).
 
 ## 4. Fill probability
 
@@ -388,19 +437,42 @@ conditioning variables must be `F_recv(t)`-measurable estimators
 
 ### 4.2 Baseline derivation (Poisson + deterministic queue)
 
-Simplify: executions at `p` arrive as a lot-level Poisson process
-with rate `λ_lot` (lots/s) — the sum of aggressor volume hitting `p`.
-An order with `m = Q_ahead + 1` lots-to-front fills when cumulative
+**M0a — unit-lot model.** Trade events at `p` arrive as a Poisson
+process of rate `λ` and each executes exactly one lot. An order
+with `m = Q_ahead + 1` lots-to-front fills when cumulative
 executed volume at `p` reaches `m`:
 
-    P(T_fill ≤ τ) = 1 − Σ_{k=0}^{m−1} e^{−λ_lot τ} (λ_lot τ)ᵏ / k!
+    P(T_fill ≤ τ) = 1 − Σ_{k=0}^{m−1} e^{−λτ} (λτ)ᵏ / k!
 
-(survival = probability of fewer than `m` lots executed by `τ`).
-Hazard: `h(τ) = λ_lot · P(N(τ) = m−1) / S(τ)`; for `m = 1`, `h =
-λ_lot` constant; for `m > 1` the hazard INCREASES in τ (the queue is
-progressively depleted — a strong, falsifiable signature: if
-empirical fill hazards of resting orders decrease instead, the
-uniform/Poisson premise is wrong; test specified in §4.6).
+(survival S(τ) = probability of fewer than `m` executed lots by
+`τ` = P(N(τ) ≤ m−1)). Hazard: `h(τ) = λ · P(N(τ) = m−1) / S(τ)`;
+for `m = 1`, `h = λ` constant (memoryless); for `m > 1` the hazard
+INCREASES in τ from 0 toward the asymptote `h → λ` (Erlang IFR —
+verified numerically in the T1 review: m=10, λ=2 → h(2 s)=0.027,
+h(5 s)=0.546, h(10 s)=1.164, h(20 s)=1.563, h(50 s)=1.822 → 2).
+This is a strong, falsifiable signature: if empirical fill hazards
+of resting orders DECREASE, the homogeneous-Poisson premise is
+wrong; test specified in §4.6.
+
+**M0b — compound-Poisson model (T1 review F2; mandatory for
+random trade sizes).** With trade arrivals Poisson(λ) and iid
+sizes `V_i ≥ 1` lots (empirical distribution from aggTrade), the
+executed volume is a compound Poisson sum `Y(τ) = Σ_{i≤N(τ)} V_i`,
+and
+
+    P(T_fill ≤ τ) = P(Y(τ) ≥ m)
+    E[Y(τ)] = λτ·E[V];   Var[Y(τ)] = λτ·E[V²]
+
+Special cases: deterministic size `V = v` reduces EXACTLY to the
+count formula with `⌈m/v⌉` events required (`P = 1 − Σ_{k<⌈m/v⌉}
+Pois(k; λτ)`) — NOT to the unit-lot formula; unit sizes are the
+`v = 1` special case. General sizes: Panjer recursion for
+Panjer-class size distributions, seeded Monte-Carlo otherwise.
+**The unit-lot model is NOT a bound for the compound model:** at
+EQUAL executed-lot rate (20 lots/s), deterministic sizes v = 1,
+2, 4 give P(fill by 0.5 s) ≈ 0.542, 0.560, 0.456 (T1-review MC) —
+non-monotone in v. Trade-size distribution is therefore a first-
+class model input, not a refinement.
 
 ### 4.3 Partial fills and expectations
 
@@ -412,10 +484,12 @@ Own size `n` lots; lots execute one-by-one (FIFO). For `k ∈ [0, n]`:
 
     E[filled by τ] = Σ_k k·P(k) ;  E[T_full fill] ≈ (Q_ahead + n)/λ_lot
 
-Worked example: `Q_ahead = 9`, `n = 5`, `λ_lot = 2`/s, `τ = 10` s →
-`m = 10`; `λτ = 20` ≫ `m` → P(fill) ≈ 1 (P(N(10) < 10) ≈ 0.005%);
-for `τ = 2` s: `λτ = 4`, P(N ≥ 10) ≈ 0.8% — the queue is the whole
-story at short horizons. E[T_fill] ≈ 10/2 = 5 s.
+Worked example (T1-review corrected numbers): `Q_ahead = 9`,
+`n = 5`, `λ = 2`/s (unit lots), `τ = 10` s → `m = 10`; `λτ = 20` ≫
+`m` → P(fill) = 99.50% (P(N(10) ≤ 9) = 0.50% — v1.0's "0.005%"
+was a percent-notation error, F11); for `τ = 2` s: `λτ = 4`,
+P(N ≥ 10) = 0.813% — the queue is the whole story at short
+horizons. E[T_first fill] = m/λ = 5 s.
 
 ### 4.4 Covariates without leakage
 
@@ -509,8 +583,24 @@ lots `x_k` held after slice k (`x₀ = X`, `x_N = 0`); per-slice rate
 Expected cost (derived by telescoping the execution-price sum;
 permanent-impact terms collapse to a schedule-independent constant):
 
-    E[C] = ½ γ X² + η̃/τ Σ v_k²  (+ ½ σ τ Σ x_k ... variance below)
+    E[C] = ½ γ X² + (η̃/τ) Σ_{k=1}^{N} v_k²
     Var[C] = σ² τ Σ_{k=1}^{N} x_k²
+
+(T1-review F7: v1.0's E[C] line carried an unfinished parenthetical;
+cleaned. Units/dimensions, all stated: `γ` [ticks per lot] per
+slice with `g(v) = γ·v` in ticks and `v_k` in lots/slice; `η̃`
+[ticks·slice per lot²] with temporary impact `h(v) = η·v` in ticks,
+`η̃ = η − γτ/2`; `σ` [ticks/√slice-time]; risk aversion `λ`
+[1/(tick·lot)]; `κ` [1/time] with `cosh(κτ) = 1 + λσ²τ²/(2η̃)`;
+E[C] and Var[C] in tick·lot units. The analytic laboratory runs
+in FP for derivation checks ONLY; the SIMULATOR executes integer
+schedules — the cross-check tolerance (T11) covers rounding.)
+**Discretization-error measurement (T1 review):** the AC closed
+form is compared against in-simulator execution of the same
+schedule across slice counts N ∈ {10, 50, 100}; the error is
+attributed to time-slicing vs event-versus-slice mapping; the
+tolerance is pre-registered in `m4_controls.json` before any
+comparison runs.
 
 Mean-variance objective `E[C] + λ Var[C]` minimized over schedules
 gives (Euler–Lagrange / dynamic programming on the linear-quadratic
