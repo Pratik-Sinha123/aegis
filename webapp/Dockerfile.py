@@ -38,7 +38,20 @@ FROM python:3.12-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /opt/aegis
 
+# The engine stage's newer libstdc++ (GLIBCXX_3.4.32) must travel with the
+# binary: python:3.12-slim-bookworm ships 3.4.31 (caught live on Render:
+# "GLIBCXX_3.4.32 not found"). Both stages are Debian 12 bookworm, so
+# glibc itself matches — only libstdc++ differs.
+COPY --from=engine /usr/lib/x86_64-linux-gnu/libstdc++.so.6* \
+     /usr/lib/x86_64-linux-gnu/
+
 COPY --from=engine /src/build/aegis_play /opt/aegis/bin/aegis_play
+
+# Runtime smoke test: fails the BUILD if the binary cannot load its
+# libraries. The engine-stage smoke test cannot catch a runtime-stage
+# library mismatch — it runs against the build image's libraries.
+RUN echo '{"samples":10,"legs":{"feed":{"mode":"fixed","ns":1},"decision":{"mode":"fixed","ns":1},"outbound":{"mode":"fixed","ns":1},"exchange":{"mode":"fixed","ns":1}}}' \
+      | /opt/aegis/bin/aegis_play latency | grep -q '"ok":true'
 
 COPY webapp/backend/requirements.txt webapp/backend/
 RUN pip install --no-cache-dir -r webapp/backend/requirements.txt
