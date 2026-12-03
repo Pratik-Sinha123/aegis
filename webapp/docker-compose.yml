@@ -23,6 +23,10 @@ services:
       AEGIS_MAX_EVENTS: "50000"
       AEGIS_SUBPROCESS_TIMEOUT_S: "30"
       AEGIS_MAX_LIVE_RUNS: "200"
+      AEGIS_MAX_CONCURRENT_RUNS: "2"
+      # REQUIRED for public exposure: gates every /api call except
+      # /api/health. Generate e.g.: openssl rand -hex 24
+      AEGIS_ACCESS_TOKEN: "${AEGIS_ACCESS_TOKEN:-}"
     volumes:
       - aegis-data:/data                  # run records survive restarts
     restart: unless-stopped

@@ -77,6 +77,12 @@ class RunStore:
         return run_id
 
     def get(self, run_id: str) -> dict[str, Any] | None:
+        # run_id arrives from request URLs: strictly validate it (12 hex
+        # chars, exactly the format we generate) BEFORE any path use, so
+        # traversal sequences can never reach the filesystem join below.
+        rid = run_id or ""
+        if len(rid) != 12 or any(c not in "0123456789abcdef" for c in rid):
+            return None
         rec = self._runs.get(run_id)
         if rec is not None:
             return rec

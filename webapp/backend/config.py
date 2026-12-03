@@ -59,6 +59,14 @@ class Settings:
         )
         self.max_live_runs = _int_env("AEGIS_MAX_LIVE_RUNS", 200)
 
+        # --- public-exposure controls ----------------------------------
+        # AEGIS_ACCESS_TOKEN: when set, every /api call except /api/health
+        # requires this token (X-Access-Token header, or ?token= for
+        # browser downloads). Default None = open (single-user local use).
+        self.access_token = os.environ.get("AEGIS_ACCESS_TOKEN") or None
+        # Max simultaneous engine subprocesses; excess runs get HTTP 429.
+        self.max_concurrent_runs = _int_env("AEGIS_MAX_CONCURRENT_RUNS", 2)
+
     def ensure_dirs(self) -> None:
         for sub in ("datasets", "runs"):
             (self.data_root / sub).mkdir(parents=True, exist_ok=True)

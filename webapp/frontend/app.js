@@ -42,7 +42,17 @@ const fmt = (n) => (typeof n === 'number' && !Number.isInteger(n))
 // -------------------------------------------------------------------- api
 
 async function api(path, opts = {}) {
+  const tok = localStorage.getItem('aegis_token');
+  if (tok) {
+    opts.headers = {...(opts.headers || {}), 'X-Access-Token': tok};
+  }
   const res = await fetch(path, opts);
+  // Token-gated deployments: prompt once on 401, store, retry once.
+  if (res.status === 401 && !opts._retried) {
+    const t = prompt('This deployment is access-protected.\nEnter the access token:');
+    if (t) localStorage.setItem('aegis_token', t);
+    return api(path, {...opts, _retried: true});
+  }
   let body = null;
   try { body = await res.json(); } catch { /* non-JSON */ }
   if (!res.ok) {
@@ -554,17 +564,22 @@ function renderExplore() {
   }
 
   // exports
+  // downloads opened in a new tab cannot send headers -> ?token=
+  const tokQ = () => {
+    const t = localStorage.getItem('aegis_token');
+    return t ? `&token=${encodeURIComponent(t)}` : '';
+  };
   $$('[data-action="export-json"]').forEach((b) =>
     b.addEventListener('click', () =>
-      window.open(`/api/runs/${run.run_id}/export?format=json`, '_blank')));
+      window.open(`/api/runs/${run.run_id}/export?format=json${tokQ()}`, '_blank')));
   $$('[data-action="export-report"]').forEach((b) =>
     b.addEventListener('click', () =>
-      window.open(`/api/runs/${run.run_id}/export?format=report`, '_blank')));
+      window.open(`/api/runs/${run.run_id}/export?format=report${tokQ()}`, '_blank')));
   const csvBtn = $('#export-csv-btn');
   const tables = CSV_TABLES[run.module] || [];
   csvBtn.addEventListener('click', (ev) => {
     if (tables.length <= 1) {
-      window.open(`/api/runs/${run.run_id}/export?format=csv`, '_blank');
+      window.open(`/api/runs/${run.run_id}/export?format=csv${tokQ()}`, '_blank');
       return;
     }
     // small inline menu
@@ -576,7 +591,7 @@ function renderExplore() {
       const a = el('button', 'btn ghost', `⤓ ${t}.csv`);
       a.style.fontSize = '12px';
       a.addEventListener('click', () => {
-        window.open(`/api/runs/${run.run_id}/export/csv?table=${t}`, '_blank');
+        window.open(`/api/runs/${run.run_id}/export/csv?table=${t}${tokQ().replace('&', '?')}`, '_blank');
         menu.remove();
       });
       menu.appendChild(a);

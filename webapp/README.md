@@ -130,6 +130,8 @@ Interactive docs are served at `/docs` (FastAPI auto-generated).
 | `AEGIS_MAX_ORDERS` / `AEGIS_MAX_EVENTS` | `100000` / `50000` | per-run event caps |
 | `AEGIS_SUBPROCESS_TIMEOUT_S` | `30` | engine subprocess timeout |
 | `AEGIS_MAX_LIVE_RUNS` | `200` | in-memory + on-disk run cap (LRU) |
+| `AEGIS_ACCESS_TOKEN` | *(unset)* | when set, all `/api/*` except `/api/health` require this token (`X-Access-Token` header, or `?token=` for browser downloads). **Set this for any public deployment.** |
+| `AEGIS_MAX_CONCURRENT_RUNS` | `2` | simultaneous engine subprocesses; excess requests get HTTP 429 |
 
 Engine runs are short-lived subprocesses with hard timeouts and size
 caps; uploads and run records are bounded and ephemeral.
@@ -138,7 +140,9 @@ caps; uploads and run records are bounded and ephemeral.
 
 * Full `ctest`: **28/28 passed** on the productized tree (frozen contract
   intact — engine sources untouched).
-* Backend API tests: **15/15** (`webapp/backend/tests/test_api.py`), every
+* Backend API tests: **20/20** (`webapp/backend/tests/`, incl. the
+  public-exposure security suite: traversal rejection, file-type gate,
+  and a live token-gate test against a real uvicorn process), every
   assertion checked against real `aegis_play` output (e.g. T2 gap→REST
   backfill→dedup ledger, match invariants, latency stats).
 * Live HTTP e2e: **15/15** — real uvicorn process, browser-equivalent
@@ -149,11 +153,39 @@ caps; uploads and run records are bounded and ephemeral.
   image build is expected to work on any Docker ≥ 20 host and is the one
   step that has not been executed here).
 
+## Public-exposure security
+
+The playground was built as a single-user demo; the following controls
+make it safe to expose on the internet:
+
+* **Token gate** — set `AEGIS_ACCESS_TOKEN` and every API call except
+  `/api/health` requires it (constant-time compare, header or `?token=`
+  for downloads). The frontend prompts once and remembers it. Health stays
+  public for monitoring but hides internal filesystem paths when gated.
+* **Path safety** — every id that reaches a filesystem path (`run_id`)
+  is strictly validated as 12 hex chars before use; traversal sequences
+  are rejected outright (regression-tested).
+* **File-type gate** — uploads accept only `.csv/.tsv/.json/.jsonl/.txt`;
+  executables, archives and HTML are rejected with 400.
+* **No shell, fixed argv** — the only subprocess ever spawned is the
+  prebuilt `aegis_play` binary with a fixed command word and JSON on
+  stdin; user input never reaches `shell=True`, argv, or a path.
+* **Bounded execution** — upload size, row counts, per-run event caps,
+  subprocess timeout, run-store LRU, and a concurrency semaphore (429
+  when saturated). Engine subprocesses run in worker threads so one
+  long run cannot block the API.
+* **Isolated, ephemeral storage** — datasets/runs live under
+  `AEGIS_DATA_DIR` with generated ids, never inside the app tree.
+
+It is still a small single-process demo service: for a serious public
+deployment put it behind TLS and rate limiting at the proxy as well.
+
 ## Honest limitations
 
-* **No authentication.** Intended as a single-user demo/portfolio tool.
-  Before exposing it publicly, put it behind TLS + access control (see
-  below) or keep it on a private network.
+* **Authentication is optional and token-based.** Local/single-user use
+  works without it (default). For public exposure, set
+  `AEGIS_ACCESS_TOKEN` — the app then gates all API routes — and prefer
+  adding TLS + proxy-level rate limits in front.
 * **Ephemeral uploads.** Datasets live in the API process memory (raw copy
   on disk under `AEGIS_DATA_DIR`); they vanish on restart. Run records
   survive on disk, capped by `AEGIS_MAX_LIVE_RUNS`.

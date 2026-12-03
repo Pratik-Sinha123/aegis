@@ -10,6 +10,9 @@ Run:  uvicorn app:app --host 0.0.0.0 --port 8000
 
 from __future__ import annotations
 
+import asyncio
+import secrets
+import threading
 import uuid
 from contextlib import asynccontextmanager
 from datetime import datetime, timezone
@@ -38,6 +41,8 @@ class AppState:
                              settings.max_live_runs)
         self.binary: Path | None = None
         self.binary_note: str = "not resolved"
+        self.run_slots = threading.BoundedSemaphore(
+            settings.max_concurrent_runs)
 
 
 STATE = AppState()
@@ -74,6 +79,25 @@ app.add_middleware(
 )
 
 
+# ------------------------------------------------- auth gate (public mode)
+# When AEGIS_ACCESS_TOKEN is set, all /api routes except /api/health
+# require the token (X-Access-Token header, or ?token= for browser
+# downloads). Constant-time comparison; no sessions, no cookies.
+_PUBLIC_PATHS = {"/api/health"}
+
+
+@app.middleware("http")
+async def auth_gate(request, call_next):
+    if (settings.access_token and request.url.path.startswith("/api")
+            and request.url.path not in _PUBLIC_PATHS):
+        supplied = (request.headers.get("x-access-token")
+                    or request.query_params.get("token", ""))
+        if not secrets.compare_digest(supplied, settings.access_token):
+            return _err(401, "unauthorized: send X-Access-Token header "
+                             "(or ?token=... for downloads)")
+    return await call_next(request)
+
+
 # ------------------------------------------------------------ error model
 
 def _err(status: int, message: str, **extra: Any) -> JSONResponse:
@@ -102,7 +126,8 @@ def health() -> dict[str, Any]:
     return {
         "ok": True,
         "service": "aegis-playground",
-        "engine_binary": STATE.binary_note,
+        "engine_binary": ("available" if settings.access_token
+                          else STATE.binary_note),
         "engine_ready": STATE.binary is not None,
         "limits": {
             "max_upload_bytes": settings.max_upload_bytes,
@@ -156,6 +181,11 @@ async def upload(file: UploadFile = File(...)) -> dict[str, Any]:
     raw = await file.read()
     if not raw:
         raise HTTPException(400, "uploaded file is empty")
+    name = (file.filename or "").lower()
+    if not name.endswith((".csv", ".tsv", ".json", ".jsonl", ".txt")):
+        raise HTTPException(
+            400, "unsupported file type: upload .csv, .tsv, .json, "
+                 ".jsonl or .txt")
     record = _store_dataset(file.filename or "upload.csv", raw)
     report = inspection_report(record["dataset"], settings)
     report["compatibility"] = compatibility(record["dataset"])
@@ -213,8 +243,18 @@ async def validate(dataset_id: str, body: dict[str, Any]) -> dict[str, Any]:
 
 # ------------------------------------------------------------ runs
 
-def _execute(dataset_id: str | None, module: str, mapping: dict,
-             config: dict) -> dict[str, Any]:
+class RunBusy(Exception):
+    """All engine subprocess slots are occupied."""
+
+
+@app.exception_handler(RunBusy)
+async def _busy_err(_: Any, e: RunBusy):
+    return _err(429, "engine busy: too many concurrent runs, "
+                     "retry shortly")
+
+
+async def _execute(dataset_id: str | None, module: str, mapping: dict,
+                   config: dict) -> dict[str, Any]:
     if STATE.binary is None:
         raise EngineError(
             "engine binary unavailable: " + STATE.binary_note)
@@ -222,8 +262,16 @@ def _execute(dataset_id: str | None, module: str, mapping: dict,
     built = build_request(module, rec["dataset"] if rec else None,
                           mapping, config, settings)
     started = datetime.now(timezone.utc)
-    response = run_engine(STATE.binary, built["command"], built["request"],
-                          settings.subprocess_timeout_s)
+    if not STATE.run_slots.acquire(blocking=False):
+        raise RunBusy()
+    try:
+        # Execute the engine subprocess in a worker thread so one long
+        # run can never block the event loop (and therefore the API).
+        response = await asyncio.to_thread(
+            run_engine, STATE.binary, built["command"], built["request"],
+            settings.subprocess_timeout_s)
+    finally:
+        STATE.run_slots.release()
     finished = datetime.now(timezone.utc)
     if not response.get("ok"):
         raise EngineError(
@@ -255,8 +303,8 @@ async def create_run(body: dict[str, Any]) -> dict[str, Any]:
     dataset_id = body.get("dataset_id")
     if module != "latency" and not dataset_id:
         raise HTTPException(400, f"module {module} requires a dataset_id")
-    return _execute(dataset_id, module, body.get("mapping") or {},
-                    body.get("config") or {})
+    return await _execute(dataset_id, module, body.get("mapping") or {},
+                          body.get("config") or {})
 
 
 @app.get("/api/runs")
