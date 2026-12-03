@@ -33,17 +33,26 @@ RUN cmake -S . -B build -DCMAKE_BUILD_TYPE=Release \
 RUN echo '{"samples":10,"legs":{"feed":{"mode":"fixed","ns":1},"decision":{"mode":"fixed","ns":1},"outbound":{"mode":"fixed","ns":1},"exchange":{"mode":"fixed","ns":1}}}' \
       | ./build/aegis_play latency | grep -q '"ok":true'
 
+# Stage the EXACT shared libraries this binary needs, resolved via ldd.
+# gcc:13-bookworm compiles GCC into /usr/local, so its newer libstdc++/
+# libgcc do NOT live in the system dir — copying from there DOWNGRADED
+# the runtime lib (caught by the runtime smoke test below). cp -L
+# dereferences symlinks into real files.
+RUN mkdir -p /opt/libs \
+ && ldd /src/build/aegis_play \
+    | grep -E "libstdc\+\+|libgcc_s" \
+    | awk '{print $3}' \
+    | xargs -I{} cp -L {} /opt/libs/
+
 # ------------------------------------------------------------- stage 2
 FROM python:3.12-slim-bookworm AS runtime
 ENV PYTHONDONTWRITEBYTECODE=1 PYTHONUNBUFFERED=1
 WORKDIR /opt/aegis
 
-# The engine stage's newer libstdc++ (GLIBCXX_3.4.32) must travel with the
-# binary: python:3.12-slim-bookworm ships 3.4.31 (caught live on Render:
-# "GLIBCXX_3.4.32 not found"). Both stages are Debian 12 bookworm, so
-# glibc itself matches — only libstdc++ differs.
-COPY --from=engine /usr/lib/x86_64-linux-gnu/libstdc++.so.6* \
-     /usr/lib/x86_64-linux-gnu/
+# Runtime libraries: ship the exact libstdc++/libgcc_s this binary was
+# linked against (staged via ldd in the engine stage — see note there).
+# Both stages are Debian 12 bookworm, so glibc itself matches.
+COPY --from=engine /opt/libs/ /usr/lib/x86_64-linux-gnu/
 
 COPY --from=engine /src/build/aegis_play /opt/aegis/bin/aegis_play
 
