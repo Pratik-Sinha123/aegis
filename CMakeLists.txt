@@ -54,6 +54,22 @@ target_link_libraries(aegis_aggtrade_unit_tests PRIVATE aegis_core)
 add_executable(aegis_aggtrade_recovery_tests tests/aggtrade_recovery_tests.cpp)
 target_link_libraries(aegis_aggtrade_recovery_tests PRIVATE aegis_core)
 
+# ------------------------------------------------------------------- M4 T3
+# Deterministic event scheduler + latency model (T3 namespace, docs/
+# T3_DESIGN.md, T3_EVENT_ORDERING.md, T3_LATENCY_MODEL.md).
+add_library(aegis_sim src/sched.cpp src/latency.cpp)
+target_include_directories(aegis_sim PUBLIC ${CMAKE_CURRENT_SOURCE_DIR}/include)
+
+# Usage: aegis_sched_integration_tests            (ctest)
+#        aegis_sched_integration_tests emit-fixture <trace> <latency> <digest>
+add_executable(aegis_sched_integration_tests tests/scheduler_integration_tests.cpp)
+target_link_libraries(aegis_sched_integration_tests PRIVATE aegis_sim)
+add_test(NAME sched_integration COMMAND aegis_sched_integration_tests)
+
+add_executable(aegis_sched_stress_tests tests/scheduler_stress_tests.cpp)
+target_link_libraries(aegis_sched_stress_tests PRIVATE aegis_sim)
+add_test(NAME sched_stress COMMAND aegis_sched_stress_tests)
+
 enable_testing()
 add_test(NAME unit COMMAND aegis_unit_tests)
 add_test(NAME property_million COMMAND aegis_property_tests 42 1000000 128)
@@ -142,6 +158,15 @@ if(AEGIS_PYTHON3)
            COMMAND ${AEGIS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tests/replay_timing_tests.py)
   add_test(NAME trade_ledger_validator
            COMMAND ${AEGIS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tests/trade_ledger_validator.py selftest)
+  # M4 T3 Phase 6: independent Python validator over the golden scheduler
+  # fixtures (semantic replay + digest + latency reference + negative
+  # controls). Regenerate fixtures with:
+  #   aegis_sched_integration_tests emit-fixture \
+  #     tests/fixtures/sched/golden.trace \
+  #     tests/fixtures/sched/golden.latency tests/fixtures/sched/golden.digest
+  add_test(NAME scheduler_validator
+           COMMAND ${AEGIS_PYTHON3} ${CMAKE_CURRENT_SOURCE_DIR}/tests/scheduler_validator.py
+                   ${CMAKE_CURRENT_SOURCE_DIR}/tests/fixtures/sched)
 else()
   message(WARNING "python3 not found: anchor_validator_ec_matrix and replay_timing tests not registered")
 endif()

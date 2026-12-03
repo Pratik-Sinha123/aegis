@@ -1066,3 +1066,46 @@ Carried forward: no live gap/backfill occurred in the smoke run
 (recovery verified by tests only); rate-limit weights and the >1000
 REST limit boundary remain unverified; instrument profiles verified
 for BTCUSDT/ETHUSDT only.
+
+## 16. Milestone M4 T3 — Deterministic EventScheduler + LatencyModel (CLOSED)
+
+**Artifacts** — `include/aegis/{sched,latency}.hpp`, `src/{sched,latency}.cpp`
+(aegis_sim), `tests/scheduler_integration_tests.cpp` (14 cases +
+emit-fixture), `tests/scheduler_stress_tests.cpp` (7 cases),
+`tests/scheduler_validator.py` (independent), frozen fixtures
+`tests/fixtures/sched/golden.{trace,latency,digest}` (seed 20260101,
+digest 0DFF6881F8D91D2C), contracts `docs/T3_{DESIGN,EVENT_ORDERING,
+LATENCY_MODEL}.md` (frozen BEFORE code), finalization set
+`docs/T3_{FINALIZATION_AUDIT,VALIDATION,RISK_REGISTER}.md`.
+
+**What it is** — the deterministic discrete-event core of the future
+simulator: total order (sim_ns, class_rank, seq) with six frozen event
+classes; generation-token handles and fail-closed cancellation;
+checked integer-ns arithmetic (never wraps); splitmix64 + Lemire
+latency sampling over four legs (feed/decision/outbound/exchange,
+fixed or discrete, independent/comonotonic joint); canonical
+Q/C/X/N/Z trace with FNV-1a 64 digest. Single-threaded, no clocks, no
+calibration claims anywhere.
+
+**Verification (all PASS, 2026-12-02/03)** — fresh Release build, 32
+TUs, zero warnings under -Wall -Wextra -Wpedantic; full ctest 28/28
+including all M1/M2/M3/G4/T2 historical suites; integration 14/14;
+adversarial/stress/perf 7/7; 100k-event two-run digest equality plus
+different-seed digest inequality; 2×1M latency draws byte-identical
+across two models and all values on the declared support; emit-fixture
+run twice byte-identical AND byte-identical to the frozen golden
+(also under sanitizers); ASan+UBSan+LeakSanitizer clean on both T3
+binaries (only the perf floors fail under instrumentation, ~100×
+slowdown, expected and documented); independent Python validator from
+a clean environment: golden fixture valid on all 10 positive checks
+and 10/10 negative controls individually detected; benchmark
+reproduced within ±4% (insert 2.92M/s, extract 1.16M/s, step
+p50=815ns / p99.9=1601ns, peak 200k pending).
+
+**Gate state: T3 is CLOSED.** No source change was required by the
+critical audit (ordering/causality, sequence/handle safety, integer
+arithmetic, PRNG/sampling, digest all verified correct against the
+frozen contracts). Carried forward: op-letter gap `N\tZ` for
+handler-invoked emit_final rejection (audit F1 — Change Request
+recommended, no behavioral impact); synthetic (uncalibrated) latency
+parameters; cross-stream venue-order mapping deferred to T6.
