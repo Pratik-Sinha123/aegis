@@ -57,6 +57,9 @@ docker compose -f webapp/docker-compose.yml up --build -d
 # open http://localhost:8000
 ```
 
+Deploying publicly? See [DEPLOY.md](DEPLOY.md) — step-by-step for
+Render (no credit card) and a VPS, with the access-token checklist.
+
 The image is multi-stage: stage 1 compiles the C++ engines with the frozen
 `CMakeLists.txt` (including a build-time smoke test of `aegis_play`), stage
 2 is a slim Python runtime. Run records persist in the `aegis-data`
