@@ -1,11 +1,12 @@
 # AEGIS — Verified L2 Market-Data Engine
 
-AEGIS is a from-scratch, **verification-first** engine for maintaining
-and auditing a limit-order book from Binance-style L2 market data. It
-is built in three strict layers:
+AEGIS is a from-scratch, **verification-first** market-data and
+execution-research engine for Binance-style feeds. It is built in four
+strict layers:
 
 * a **deterministic integer-domain core** — order book, matching
-  engine, and the WebSocket diff-sequencing state machine (no floating
+  engine, the WebSocket diff-sequencing state machine, the aggTrade
+  adapter, and a discrete event scheduler + latency model (no floating
   point, no clocks, no I/O in the decision path);
 * a **live transport layer** — a hand-rolled WebSocket codec/shell and
   REST snapshot shells (reconnect, backoff, rate awareness) that feed
@@ -13,14 +14,18 @@ is built in three strict layers:
 * an **independent offline audit layer** — Python reference ledgers
   that re-derive every decision, and a second-snapshot **anchor
   protocol** that mathematically proves the day's diff-derived book
-  against a freshly fetched REST snapshot.
+  against a freshly fetched REST snapshot;
+* an **event simulation layer** — a deterministic single-threaded
+  EventScheduler (total order `(sim_ns, class_rank, seq)`, generation-
+  stamped handles, cancellation-before-execution) with a seeded
+  splitmix64 + Lemire latency model, canonical trace + FNV-1a digest.
 
-Every claim below is backed by executed, recorded evidence: 22/22
+Every claim below is backed by executed, recorded evidence: 28/28
 CTest tests, zero-warning builds, ASan/UBSan-clean runs, byte-identical
 replays, cross-language reconciliation, negative controls, and
 committed live-run artifacts under `evidence/`.
 
-**Status (2026-11-30)**
+**Status (2026-12-03)**
 
 | Layer | State |
 | --- | --- |
@@ -28,7 +33,11 @@ committed live-run artifacts under `evidence/`.
 | M2 — matching engine | COMPLETE, verified (2026-11-27) |
 | M3 — diff-sequencing core + Binance connector | COMPLETE, verified (2026-11-28) |
 | G4 — live transport shells, driver, anchor protocol, offline validator | IMPLEMENTED + LIVE SMOKE-VERIFIED (BTCUSDT, ETHUSDT, 2026-11-30) |
+| T1 — independent mathematical review of the M4 design | EXECUTED — APPROVED WITH DOCUMENTED LIMITATIONS (2026-12-01) |
+| T2 — aggTrade adapter (separate T-namespace trade pipeline + backfill recovery) | COMPLETE, verified + live smoke (2026-12-01) |
+| T3 — deterministic EventScheduler + LatencyModel | COMPLETE, verified, CLOSED (2026-12-02) |
 | 24 h symbol-day acceptance | PENDING — blocked on the CR-5 decision (`docs/CR-5_DOMAIN_BOUNDED_ANCHOR.md`) |
+| T4+ (fills, ledger, execution, statistics) | DESIGNED, NOT IMPLEMENTED — see `docs/AEGIS_PROJECT_CLOSURE_PLAN.md` |
 
 AEGIS is a research and verification platform. It is **not** a
 production trading system: it places no orders, connects to no
@@ -46,15 +55,43 @@ correct, end to end, from recorded artifacts alone?*
 
 ## Architecture
 
+```text
+                 ┌──────────────── live transport (G4) ────────────────┐
+ Binance public  │  ws_shell (watchdog reconnect)   rest_shell (retry) │
+   WS / REST ───▶│  ws_codec (RFC 6455 subset)      http_client (TLS)   │
+                 └───────┬───────────────────────────────┬─────────────┘
+                         │ on_ws_message seam            │ snapshot/gap source
+                 ┌───────▼─────────────┐       ┌──────────▼───────────┐
+                 │  M3 diff sequencer   │       │  T2 aggTrade adapter │
+                 │  (frozen sync rules, │       │  (strict parser, gap │
+                 │   fail-closed resync)│       │   backfill, T-log)   │
+                 └───────┬──────────────┘       └──────────┬───────────┘
+                 ┌───────▼──────────────────────────────────▼─────────┐
+                 │ integer-domain core: L2 book · order book (M1) ·   │
+                 │ matching engine (M2) — no floats, no clocks, no I/O │
+                 └───────────────────────────┬────────────────────────┘
+                 ┌───────────────────────────▼────────────────────────┐
+                 │ T3 EventScheduler (total order, cancellation) +     │
+                 │ LatencyModel (splitmix64 + Lemire, canonical trace   │
+                 │ + FNV-1a digest) — deterministic replay substrate     │
+                 └────────────────────────────────────────────────────┘
+
+  Offline: Python stdlib-only ledgers re-derive every decision from the
+  recorded artifacts; the anchor protocol proves the book against a
+  freshly fetched REST snapshot.
+```
+
 | Component | Files | Role |
 | --- | --- | --- |
 | Order book (M1) | `include/aegis/orderbook.hpp`, `src/orderbook.cpp` | resting-order store; integer ticks/lots; O(1) expected cancel; four-term lifecycle identity |
 | Matching engine (M2) | `matching.hpp/cpp` | price-time priority, partial fills, GTC/IOC/FOK, four STP policies, integer fee floor |
 | L2 book + sequencer (M3 core) | `l2book.hpp/cpp`, `sync.hpp/cpp` | venue price→qty levels; frozen sync state machine (cover rule, continuity, fail-closed resync) |
 | Binance connector (M3 live) | `binance.hpp/cpp`, `feedlog.hpp/cpp` | strict integer-only JSON parsing; canonical log/trace writers; sentinel records for rejected frames |
+| Trade adapter (T2) | `trade.hpp/cpp`, `src/t2_driver.cpp` | aggTrade parsing (WS + REST), duplicate/gap detection, bounded backfill recovery, canonical T-log / W-trace / Z-state |
+| Scheduler + latency (T3) | `sched.hpp/cpp`, `latency.hpp/cpp` | discrete event scheduler: total order, generation-token handles, cancellation-before-execution; seeded splitmix64 + Lemire latency draws; canonical trace + FNV-1a digest |
 | Transport (G4) | `ws_codec.hpp/cpp`, `ws_shell.hpp/cpp`, `http_client.hpp/cpp`, `rest_shell.hpp/cpp`, `backoff.hpp` | hand-rolled WS frame codec, WS shell with watchdog reconnect, HTTPS/1.1 client, REST snapshot shell with retry ladder |
 | Driver (G4) | `src/g4_driver.cpp` | capture lifecycle, post-anchor raw routing, manifests/status; single-threaded; no connector buffering |
-| Offline audit | `python/independent_ledger.py`, `independent_matching_ledger.py`, `independent_l2_ledger.py`, `anchor_validator.py`, `replay_timing.py` | independent re-derivations, anchor dual-derivation, offline latency analysis |
+| Offline audit | `python/independent_ledger.py`, `independent_matching_ledger.py`, `independent_l2_ledger.py`, `anchor_validator.py`, `replay_timing.py`; `tests/scheduler_validator.py`, `tests/trade_ledger_validator.py` | independent re-derivations, anchor dual-derivation, offline latency analysis; T3/T2 fixture validation with negative controls |
 
 The core has no dependency on the transport layer: `BinanceConnector`
 sees only `on_ws_message` and `SnapshotSource` seams, so the exact
@@ -104,6 +141,8 @@ replays **byte-identically**.
 | WS/REST transport + reconnect/backoff (G4) | ✅ incl. reconnect integration tests | ✅ | n/a (sidecars) | ✅ smoke BTCUSDT + ETHUSDT |
 | Canonical capture + ledger reconciliation | ✅ fixtures | ✅ | ✅ | ✅ both live runs RECONCILED |
 | Anchor protocol (dual derivation, EC-1…14) | ✅ synthetic matrix | ✅ | validator is itself the independent check | ✅ executed live; verdicts below |
+| aggTrade pipeline (T2) | ✅ incl. recovery integration tests | ✅ | ✅ reconciled (`tests/trade_ledger_validator.py`) | ✅ smoke live run (2026-12-01) |
+| EventScheduler + LatencyModel (T3) | ✅ 14/14 integration, 7/7 stress | ✅ (perf floors uninstrumented-only, documented) | ✅ golden fixture + 10/10 negative controls | n/a (offline, deterministic) |
 | 24 h symbol-day acceptance | — | — | — | ❌ pending (CR-5 decision) |
 
 ## Live evidence (2026-11-30)
@@ -124,16 +163,17 @@ replays **byte-identically**.
   proposed fix (knowledge-state domain formalism + optional deeper
   anchor) is `docs/CR-5_DOMAIN_BOUNDED_ANCHOR.md` (revision 2),
   **pending owner approval**.
-* `evidence/` contains all three same-day captures — including an
+* `evidence/` contains all three same-day G4 captures — including an
   earlier attempt that failed honestly and is kept unchanged for the
-  record.
+  record — plus the T2 aggTrade live capture
+  (`t2-live-run-20261201T112747Z`).
 
 ## Build and test
 
 ```bash
 cmake -B build -DCMAKE_BUILD_TYPE=Release
 cmake --build build -j
-ctest --test-dir build --output-on-failure        # 22/22
+ctest --test-dir build --output-on-failure        # 28/28
 ```
 
 Sanitizer verification build (as used for G4 verification):
@@ -154,6 +194,8 @@ corresponding design docs:
 | `python/independent_l2_ledger.py` | M3/G4 L2 sync re-derivation; every `V` line, counters, checksums |
 | `python/anchor_validator.py` | G4 anchor dual-derivation, EC-1…14 synthetic matrix |
 | `python/replay_timing.py` | offline latency analysis over captured raw frames + sidecars |
+| `tests/trade_ledger_validator.py` | T2 trade-pipeline reconciliation (T-log, W-trace, Z-state) |
+| `tests/scheduler_validator.py` | T3 golden-fixture validation incl. 10 negative controls |
 
 ## Repository layout
 
@@ -169,15 +211,18 @@ aegis/
 │                    g4_driver.cpp
 ├─ tests/            unit + property tests per milestone,
 │                    binance_{unit,property}_tests.cpp,
+│                    aggtrade_{unit,recovery}_tests.cpp,
+│                    scheduler_{integration,stress}_tests.cpp,
 │                    {http_client,rest_shell,ws_codec,ws_shell}_tests.cpp,
 │                    g4_reconnect_tests.cpp,
 │                    anchor_validator_tests.py, replay_timing_tests.py,
+│                    scheduler_validator.py, trade_ledger_validator.py,
 │                    test_harness.hpp, fixtures/ (committed replay fixtures)
 ├─ python/          5 independent audit tools (table above)
-├─ docs/            12 design/spec/report documents (index below)
-├─ evidence/        3 committed live captures (logs, traces, raw,
+├─ docs/            34 design/spec/report documents (index below)
+├─ evidence/        4 committed live captures (logs, traces, raw,
 │                    sidecars, manifests, reports, hashes)
-├─ CMakeLists.txt   22 registered tests
+├─ CMakeLists.txt   28 registered tests
 └─ .gitignore       build/sanitizer artifacts; evidence-size policy
 ```
 
@@ -196,10 +241,80 @@ aegis/
 | `docs/G4_LIVE_PLAN.md` | superseded 28-Nov precursor (kept for record) |
 | `docs/G4_FINAL_REPORT.md` | G4 acceptance matrix, scorecard, defect log |
 | `docs/CR-5_DOMAIN_BOUNDED_ANCHOR.md` | pending change request (rev 2): domain-bounded comparison |
+| `docs/T2_PROTOCOL_NOTE.md`, `docs/T2_VALIDATION.md` | aggTrade protocol facts + T2 verification record |
+| `docs/T3_DESIGN.md`, `T3_EVENT_ORDERING.md`, `T3_LATENCY_MODEL.md` | frozen T3 contracts |
+| `docs/T3_VALIDATION.md`, `T3_FINALIZATION_AUDIT.md`, `T3_RISK_REGISTER.md` | T3 evidence, audit, residual risks |
+| `docs/M4_T1_INDEPENDENT_REVIEW.md` | independent mathematical review verdict |
+| `docs/AEGIS_PROJECT_CLOSURE_PLAN.md` | milestone assessment + bounded closure proposal |
 | `docs/PROJECT_STATUS.md` | full project history and phase log |
 | `docs/RELEASE_READINESS.md` | release audit, git/secret-scan evidence, publication checklist |
 
+(M4 design-phase documents — mathematical foundation, event model,
+execution accounting/metrics, statistical framework, data requirements,
+acceptance criteria, implementation plan, risk register — describe the
+**unimplemented** T4+ layer; see the closure plan.)
+
 ## Milestone history — verification records
+
+### T3: EventScheduler + LatencyModel (COMPLETE, CLOSED Dec 2 2026)
+
+Single-threaded discrete event scheduler over a frozen total order
+`(sim_ns, class_rank, seq)`: same-timestamp events execute in a
+deterministic class-then-arrival order, and a child event scheduled at
+the same `sim_ns` as its generator can never precede its cause (the
+parent is popped and marked terminal before its handler runs).
+Cancellation is checked before execution (cancelled entries skip at
+pop); handles carry generation tokens, so stale handles can never alias
+a new event; sequence numbers are monotone and fail-closed on
+overflow.
+
+The latency model draws per-leg latencies from leg-specific weight
+distributions via splitmix64 + Lemire flooring (`floor(u·W/2^64)`),
+never rejection-sampling — one draw per leg, cross-language identical.
+Every run emits a canonical `Q`/`X`/`C`/`N`/`Z` trace sealed by an
+FNV-1a 64 digest over the canonical bytes.
+
+Verification (all evidence in `docs/T3_VALIDATION.md`):
+
+- Integration **14/14** (chain propagation, rank order, same-timestamp
+  children, `run_until` interleaving, byte determinism, joint
+  distribution, overflow/cancellation/budget/re-entrancy, digest
+  recompute, handle semantics).
+- Stress/adversarial **7/7** (zero-time loop under budget, 20k-op
+  past/overflow churn, 10k stale-generation cycles, 50k cancel storm,
+  **100k-event two-run digest equality** + different-seed inequality,
+  2×1M latency draws identical).
+- Golden fixture: 65 canonical lines (31 Q, 30 X, 1 C, 2 N, 1 Z), 30
+  latency draws, digest `0DFF6881F8D91D2C` — reproduced byte-identically
+  from fresh builds, including under sanitizers.
+- Independent Python validator (stdlib only, zero shared code)
+  re-derives every draw and the digest from the fixture; **10/10
+  negative controls individually detected** (reordered/duplicated
+  events, time mismatch, past execution, duplicate seq,
+  executed-cancelled, removed/corrupted lines, corrupted digest).
+- ASan + UBSan + LeakSanitizer: zero memory-safety findings; the
+  throughput sanity floors are intentionally checked only in
+  uninstrumented builds (documented limitation, not a defect).
+- Measured on Release, aarch64, shared 4-core container — single
+  unwarmed run, so treat as directional evidence, not a benchmark
+  claim: **insert 2.9M events/s, extract 1.16M/s, step p50 815 ns,
+  p95 1168 ns, p99 1324 ns, p99.9 1601 ns** at 200k peak pending
+  (run-to-run variation observed ±4%).
+
+### T2: aggTrade adapter (COMPLETE, verified + live smoke Dec 1 2026)
+
+A separate T-namespace trade pipeline beside the L2 path: strict
+aggTrade frame/REST-row parsing (integer-domain price/qty with
+instrument bounds, no silent rounding), duplicate/gap detection by
+aggregate-trade id `a`, and **bounded REST backfill recovery** — a gap
+triggers paged `fromId` fetches that fill exactly the missing id range;
+venue-side id skips, page-bounds exhaustion, or fetch failure all
+declare `Invalid` (fail-closed, counters exposed). Canonical T-log,
+per-event W-trace and final Z-state are reconciled by the independent
+Python ledger; recovery paths are covered by dedicated integration
+tests (gap→backfill→accept, venue skip, fetch failure, bounds
+exhaustion, overshoot dedup). Live smoke run committed under
+`evidence/`.
 
 ### M3: Binance L2 adapter — core + connector (COMPLETE, verified Nov 28 2026)
 

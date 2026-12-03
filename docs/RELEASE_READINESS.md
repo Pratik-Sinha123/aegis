@@ -153,7 +153,7 @@ Exact commands and results (fresh clone to `/tmp/aegis-clean`, no
 network access needed):
 
 ```
-git clone /Workspace/Users/mksinha0907@gmail.com/aegis /tmp/aegis-clean
+git clone <path-to-your-local-aegis-repository> /tmp/aegis-clean
 cd /tmp/aegis-clean
 python3 -m py_compile python/*.py tests/anchor_validator_tests.py tests/replay_timing_tests.py   # OK
 cmake -B build -DCMAKE_BUILD_TYPE=Release        # OK
