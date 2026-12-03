@@ -14,6 +14,12 @@
 FROM gcc:13-bookworm AS engine
 WORKDIR /src
 
+# gcc:13-bookworm ships the full toolchain but NOT cmake (caught by the
+# first real Render build: "cmake: not found"). Install it explicitly.
+RUN apt-get update \
+ && apt-get install -y --no-install-recommends cmake \
+ && rm -rf /var/lib/apt/lists/*
+
 # CMake configure needs the test sources referenced by CMakeLists.txt.
 COPY CMakeLists.txt ./
 COPY include/ include/
