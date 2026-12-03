@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AEGIS — Quantitative Execution &amp; Market Simulation Playground</title>
+<meta name="description" content="Interactive playground over the audited AEGIS C++20 engines: upload data, map schemas, execute the real matching, sequencing, scheduling and latency engines, explore results and export evidence.">
+<link rel="stylesheet" href="style.css">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%230b0e14'/%3E%3Cpath d='M8 22 16 9l8 13' stroke='%234fd1c5' stroke-width='3' fill='none'/%3E%3C/svg%3E">
+</head>
+<body>
+<header class="topbar">
+  <div class="brand">
+    <svg class="logo" viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" rx="6"/><path d="M8 22 16 9l8 13"/></svg>
+    <div>
+      <h1>AEGIS</h1>
+      <p>Quantitative Execution &amp; Market Simulation Playground</p>
+    </div>
+  </div>
+  <nav id="stepper" class="stepper"></nav>
+  <div id="engine-badge" class="engine-badge" title="engine status">…</div>
+</header>
+
+<main id="view"></main>
+
+<footer class="footer">
+  <p><strong>AEGIS</strong> executes the audited C++20 engines (M1 order book · M2 matching · M3 L2 sync · T2 trade sequencing · T3 scheduler &amp; latency).
+  All numbers on this site are produced by those binaries in real time — <strong>nothing is simulated at the web layer</strong>.</p>
+  <p class="muted">Synthetic sample data is labeled SYNTHETIC. Latency figures are simulated distributions, not measurements. Not investment advice. No profitability or latency claims are made or implied.</p>
+</footer>
+
+<template id="tpl-upload">
+  <section class="panel hero">
+    <h2>Bring your own data</h2>
+    <p class="lead">Upload a CSV or JSON dataset (or load a labeled sample), inspect what it contains,
+    map it to an engine module, configure, and execute the real AEGIS C++ engines.</p>
+  </section>
+  <section class="panel" id="upload-panel">
+    <h3>Upload</h3>
+    <div id="dropzone" class="dropzone" tabindex="0">
+      <p class="dz-big">Drop a .csv / .json / .jsonl file here</p>
+      <p class="muted">or click to browse · max 20 MB · leading <code>#</code> comment lines are skipped · delimiters , ; | tab are auto-detected</p>
+      <input type="file" id="file-input" accept=".csv,.json,.jsonl,.txt" hidden>
+    </div>
+    <p id="upload-error" class="error" hidden></p>
+  </section>
+  <section class="panel">
+    <h3>Bundled samples <span class="tag synth">SYNTHETIC</span></h3>
+    <p class="muted">Hand-written streams that exercise real engine behavior: crossings, a market sweep,
+    an IOC residual, a gap with REST backfill recovery, a duplicate, and a qty-0 level delete.</p>
+    <div id="sample-cards" class="cards"></div>
+  </section>
+  <section class="panel">
+    <h3>Generate synthetic data <span class="tag synth">SYNTHETIC</span></h3>
+    <p class="muted">Deterministic in-process generator for scale demos (up to 200k rows). Plainly artificial values; never market data.</p>
+    <div class="row">
+      <label>kind
+        <select id="syn-kind">
+          <option value="orders">orders</option>
+          <option value="trades" selected>aggTrades (with id gaps)</option>
+          <option value="tob">top-of-book (with level deletes)</option>
+        </select></label>
+      <label>rows <input type="number" id="syn-rows" value="5000" min="1" max="200000"></label>
+      <label>seed <input type="number" id="syn-seed" value="20260101" min="0"></label>
+      <button id="syn-btn" class="btn">Generate &amp; inspect</button>
+    </div>
+  </section>
+</template>
+
+<template id="tpl-inspect">
+  <section class="panel">
+    <div class="row spread">
+      <h3>Dataset inspection</h3>
+      <button class="btn ghost" data-nav="upload">← change dataset</button>
+    </div>
+    <div id="inspect-summary" class="statgrid"></div>
+    <div id="inspect-findings" class="findings"></div>
+    <details open>
+      <summary>Columns (<span id="col-count"></span>)</summary>
+      <div class="table-wrap"><table id="inspect-columns"></table></div>
+    </details>
+    <details>
+      <summary>Preview (first rows)</summary>
+      <div class="table-wrap"><table id="inspect-preview"></table></div>
+    </details>
+  </section>
+  <section class="panel">
+    <h3>Module compatibility</h3>
+    <p class="muted">Which AEGIS engines can consume this dataset — and exactly why (or why not).</p>
+    <div id="compat-cards" class="cards"></div>
+    <div class="row right">
+      <button class="btn primary" data-nav="map">Map schema →</button>
+    </div>
+  </section>
+</template>
+
+<template id="tpl-map">
+  <section class="panel">
+    <div class="row spread">
+      <h3>Module</h3>
+      <button class="btn ghost" data-nav="inspect">← inspection</button>
+    </div>
+    <div id="module-picker" class="cards"></div>
+  </section>
+  <section class="panel" id="mapping-panel">
+    <h3>Schema mapping</h3>
+    <p class="muted">Only fields meaningful to the selected module are shown. Integer scaling is explicit —
+    the engines are integer-only by design.</p>
+    <div id="mapping-form"></div>
+  </section>
+  <section class="panel">
+    <h3>Configuration</h3>
+    <div id="config-form"></div>
+    <div class="row">
+      <button id="validate-btn" class="btn">Validate (dry run)</button>
+      <button id="run-btn" class="btn primary">Execute on real engine ▸</button>
+    </div>
+    <div id="validate-out" class="validate-out" hidden></div>
+  </section>
+</template>
+
+<template id="tpl-run">
+  <section class="panel" id="run-live">
+    <h3>Executing…</h3>
+    <p class="muted">The request is being processed by the aegis_play C++ binary (same code paths as the frozen test suite).</p>
+  </section>
+</template>
+
+<template id="tpl-explore">
+  <section class="panel">
+    <div class="row spread">
+      <h3 id="explore-title">Result</h3>
+      <div class="row">
+        <button class="btn" data-action="export-json">⤓ JSON</button>
+        <button class="btn" data-action="export-report">⤓ Report</button>
+        <button class="btn" id="export-csv-btn">⤓ CSV</button>
+        <button class="btn ghost" data-nav="map">↺ run again</button>
+      </div>
+    </div>
+    <div id="explore-body"></div>
+  </section>
+</template>
+
+<div id="toast" class="toast" hidden></div>
+<script type="module" src="app.js"></script>
+</body>
+</html>

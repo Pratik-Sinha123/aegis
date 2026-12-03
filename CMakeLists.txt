@@ -182,3 +182,11 @@ target_link_libraries(aegis_g4_driver PRIVATE aegis_g4)
 #                      [--ws-host H] [--ws-port P] [--rest-host H]
 add_executable(aegis_t2_driver src/t2_driver.cpp)
 target_link_libraries(aegis_t2_driver PRIVATE aegis_g4)
+
+# ------------------------------------------------------------------ web app
+# Playground CLI: thin JSON binding (stdin -> stdout) over the frozen
+# engines for the AEGIS web application. NOT a ctest (exercised by the
+# backend API tests instead). Adds no engine semantics; see
+# webapp/backend for the API that invokes it.
+add_executable(aegis_play src/play_cli.cpp)
+target_link_libraries(aegis_play PRIVATE aegis_core aegis_sim)

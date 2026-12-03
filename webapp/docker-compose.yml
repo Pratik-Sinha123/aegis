@@ -1,0 +1,31 @@
+# AEGIS Playground — local / VPS deployment.
+#
+#   docker compose -f webapp/docker-compose.yml up --build -d
+#   -> http://localhost:8000
+#
+# Build context is the repository root (one level up from this file):
+# the C++ engines are compiled inside the image by webapp/Dockerfile.py.
+
+services:
+  aegis-playground:
+    build:
+      context: ..
+      dockerfile: webapp/Dockerfile.py
+    image: aegis-playground:latest
+    container_name: aegis-playground
+    ports:
+      - "8000:8000"
+    environment:
+      # Safety limits (see webapp/backend/config.py) — tune per host.
+      AEGIS_MAX_UPLOAD_BYTES: "20971520"   # 20 MB
+      AEGIS_MAX_ROWS: "200000"
+      AEGIS_MAX_ORDERS: "100000"
+      AEGIS_MAX_EVENTS: "50000"
+      AEGIS_SUBPROCESS_TIMEOUT_S: "30"
+      AEGIS_MAX_LIVE_RUNS: "200"
+    volumes:
+      - aegis-data:/data                  # run records survive restarts
+    restart: unless-stopped
+
+volumes:
+  aegis-data:

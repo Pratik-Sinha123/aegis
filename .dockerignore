@@ -1,0 +1,9 @@
+# Docker build context excludes (context = repository root).
+.git
+.gitignore
+**/__pycache__
+**/*.pyc
+build/
+tmp/
+*.tmp
+.DS_Store
