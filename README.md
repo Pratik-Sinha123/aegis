@@ -197,6 +197,26 @@ corresponding design docs:
 | `tests/trade_ledger_validator.py` | T2 trade-pipeline reconciliation (T-log, W-trace, Z-state) |
 | `tests/scheduler_validator.py` | T3 golden-fixture validation incl. 10 negative controls |
 
+## AEGIS Playground (interactive web app)
+
+`webapp/` ships a functional web application over the frozen engines —
+**Upload → Inspect → Map → Configure → Execute → Explore → Export** on
+user-provided CSV/JSON. Every result is computed by the real `aegis_play`
+C++ binary via a thin JSON binding (`src/play_cli.cpp`); no engine logic
+is re-implemented or modified, and the full `ctest` still passes 28/28.
+
+```bash
+# local
+cmake -B build -DCMAKE_BUILD_TYPE=Release && cmake --build build --target aegis_play -j
+cd webapp/backend && pip install -r requirements.txt
+AEGIS_PLAY_BIN=$PWD/../../build/aegis_play uvicorn app:app --port 8000
+# or containerized
+docker compose -f webapp/docker-compose.yml up --build -d
+```
+
+See `webapp/README.md` for the full guide (workflow, API, safety limits,
+verification evidence, honest limitations, deployment steps).
+
 ## Repository layout
 
 ```
@@ -208,7 +228,7 @@ aegis/
 ├─ src/              orderbook.cpp matching.cpp l2book.cpp sync.cpp
 │                    feedlog.cpp binance.cpp http_client.cpp
 │                    rest_shell.cpp ws_codec.cpp ws_shell.cpp
-│                    g4_driver.cpp
+│                    g4_driver.cpp play_cli.cpp (playground binding)
 ├─ tests/            unit + property tests per milestone,
 │                    binance_{unit,property}_tests.cpp,
 │                    aggtrade_{unit,recovery}_tests.cpp,
@@ -222,6 +242,8 @@ aegis/
 ├─ docs/            34 design/spec/report documents (index below)
 ├─ evidence/        4 committed live captures (logs, traces, raw,
 │                    sidecars, manifests, reports, hashes)
+├─ webapp/           interactive playground: backend/ (FastAPI), frontend/
+│                    (no-build SPA), Dockerfile.py, docker-compose.yml
 ├─ CMakeLists.txt   28 registered tests
 └─ .gitignore       build/sanitizer artifacts; evidence-size policy
 ```
@@ -248,6 +270,7 @@ aegis/
 | `docs/AEGIS_PROJECT_CLOSURE_PLAN.md` | milestone assessment + bounded closure proposal |
 | `docs/PROJECT_STATUS.md` | full project history and phase log |
 | `docs/RELEASE_READINESS.md` | release audit, git/secret-scan evidence, publication checklist |
+| `webapp/README.md` | AEGIS Playground web app: quickstart, API, limits, deployment, honest scope |
 
 (M4 design-phase documents — mathematical foundation, event model,
 execution accounting/metrics, statistical framework, data requirements,
